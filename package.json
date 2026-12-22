@@ -1,0 +1,35 @@
+{
+  "name": "seat-rush",
+  "version": "0.1.0",
+  "description": "SeatRush — a Node.js REST API in front of PostgreSQL and MongoDB (Advanced DBMS course project).",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "main": "src/app.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "lint": "eslint .",
+    "dev": "node src/app.js",
+    "worker": "node src/workers/outbox.js",
+    "db:setup": "bash scripts/db-setup.sh",
+    "db:seed": "bash scripts/db-seed.sh",
+    "load:prepare": "node loadtest/prepare.js",
+    "load:race": "node loadtest/race.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.12.0",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0"
+  }
+}
