@@ -18,10 +18,12 @@
     "db:setup": "bash scripts/db-setup.sh",
     "db:seed": "bash scripts/db-seed.sh",
     "load:prepare": "node loadtest/prepare.js",
-    "load:race": "node loadtest/race.js"
+    "load:race": "node loadtest/race.js",
+    "test:auth": "node --test tests/auth/",
+    "start": "node src/app.js"
   },
   "dependencies": {
-    "bcrypt": "^5.1.1",
+    "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
