@@ -1,21 +1,24 @@
 # Handoff: SeatRush
 
-> Last updated: 2026-12-22 · Version: 0.1.0 (docs only) · Owner: Hisham Ahmed
+> Last updated: 2026-12-24 · Version: 0.1.0 + Unreleased (code complete for the MVP) · Owner: Hisham Ahmed
 
 ## 1. Where things stand
-- **Done:** full documentation set (see `README.md`). Design decisions recorded in `docs/DECISIONS.md`.
-- **Not started:** all code and SQL. Nothing has been run or tested. No databases have been created by this project.
+- **Done and merged to `dev`:** PostgreSQL and MongoDB layers, auth, events, bookings, payments, reviews, organizer dashboard, outbox worker, `lab_practice` labs 1-13, load scripts L1-L8 + `load:verify`, integration tests, demo dry run. List: `CHANGELOG.md` (Factory log).
+- **Tested (2026-12-24, real local databases):** T1-T10, D1-D7, L1-L8, verify, SRD acceptance check, dry run 18/18. Results with numbers: `scripts/load/results/FINAL-2026-12-24.md`.
+- **Gaps found by the run:**
+  - `docs/04_TEST_PLAN.md` Result column and the `docs/LOAD_TEST_PLAN.md` results log still say "Not run" (the test ticket could not edit `docs/`); copy them from the results file.
+  - Demo modes (`DEMO_MODE`, `naive`, `index_only`, `serializable` switch), `npm run load:race` and `loadtest/` do not exist, so the naive oversell demo cannot be shown. L4 runs SERIALIZABLE directly in SQL.
+  - Implemented L1-L3 differ from the plan's L1-L3 (see results file). No autocannon mix.
+  - No `GET /health`, no `GET /bookings/:id` (SRD point 3 "cannot read" is untestable; cancel/pay are 403).
+  - Mongo lab exercise 13.5 (transactions) and Mongo transactions in general need a replica set; the test host ran a standalone `mongod`.
+  - `docs/SETUP.md` names files that do not exist (`01_schema.sql` ...); real files are `db/postgres/{schema,functions,triggers,views,roles,seed}.sql`, applied by `npm run db:setup` / `npm run db:seed`.
 - **Course context:** Advanced Database Management Systems project; must use PostgreSQL + MongoDB; the examiner will ask lab-style queries run directly on the databases; concurrent traffic must be simulated on localhost.
 
 ## 2. Next steps (in order)
-1. **PostgreSQL layer** (`db/postgres/`): schema (`01_schema.sql`) with `audit_log` partitions, indexes, functions (`book_seats` ordered `FOR UPDATE`, `book_best_available` with `SKIP LOCKED`, `confirm_booking`, `cancel_booking`, `release_expired_holds`), triggers, views, roles. Seed to the volumes in `03_DATA_MODEL.md`. *Done when:* `SELECT book_seats(...)` works in `psql` and two parallel `psql` sessions cannot take the same seat.
-2. **MongoDB layer** (`db/mongo/`): collections, indexes, seed. *Done when:* text, geo and compound-index queries return results and `explain()` shows `IXSCAN`.
-3. **API skeleton:** config, pg and mongo clients, auth, error middleware, health. *Done when:* register, login and `/health` work.
-4. **Booking endpoints and outbox worker.** *Done when:* the T1 flow passes and the snapshot appears in MongoDB.
-5. **Demo modes and load scripts** (`loadtest/`). *Done when:* L1 and L2 behave as expected in all four modes and verification SQL returns the expected counts.
-6. **`lab_practice` datasets and solved query files** for Labs 1–13 with PostgreSQL translations.
-7. **Run the test plan,** fill in the Result column and the load results log; update `CHANGELOG.md`.
-8. **Dry run** of the whole demo; update this file.
+1. **Docs sync** (`docs/` only): fill the Result column of `04_TEST_PLAN.md` and the results log of `LOAD_TEST_PLAN.md` from `scripts/load/results/FINAL-2026-12-24.md`; fix the file names in `SETUP.md`; mark demo modes / `load:race` / `/health` as not built (or build them, step 2).
+2. **Optional demo modes:** `DEMO_MODE` + `naive` / `index_only` / `serializable` booking paths and `loadtest/race.js`, if the naive oversell must be shown live.
+3. **Replica set rehearsal:** start `mongod --replSet rs0`, re-run `npm run lab:verify:mongo` so exercise 13.5 runs.
+4. **Operator rehearsal:** run `npm run demo:dry-run`, then the lab query bank (`npm run lab:verify:postgres`, `lab:verify:mongo`) on the demo machine.
 
 ## 3. Decisions already made
 Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, transactional outbox, logic in PL/pgSQL, partition `audit_log` (not `bookings`), separate `lab_practice`, no UI, holds with expiry, demo modes behind `DEMO_MODE`. Rationale: `docs/DECISIONS.md`.
@@ -43,7 +46,16 @@ Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, tra
 Lab manuals: due 23-Dec-2026, 11:59 pm, Word `.docx` only, strict file naming, UIT lab manual front page, no screenshots, no database files. This is separate from the project.
 
 ## 7. How to resume
-Read `docs/01_SRD.md`, then `docs/03_DATA_MODEL.md` and `docs/ARCHITECTURE.md`. Start at step 1 above. Keep docs and code in sync: change the contract and data model first, then the code, then `CHANGELOG.md`.
+```bash
+npm ci
+export PG_DATABASE=seatrush_it PG_USER=postgres PG_PASSWORD=... MONGO_URI=mongodb://localhost:27017 MONGO_DB=seatrush JWT_SECRET=...
+npm run db:setup                       # creates the database if missing, applies db/postgres/*.sql
+npm run lint && npm test               # unit tests; integration files skip without SEATRUSH_REQUIRE_DB
+npm run test:integration               # T1-T10, D1-D7 against the real databases (also seeds PostgreSQL)
+npm run load:prepare                   # then load:L1..L3 as seatrush_app, load:L4..L8, load:verify
+npm run demo:dry-run                   # whole demo, exit 1 on any failed step
+```
+Fixture rows need a role that may insert events (`postgres` or `seatrush_admin`); the API itself runs as `seatrush_app`. `load:L8`, T9 and the dry run drain the **whole** outbox into `MONGO_DB` (like the real worker), so do not point them at a database whose outbox another worker drains into a different Mongo database. Read `docs/01_SRD.md`, `docs/03_DATA_MODEL.md` and `docs/ARCHITECTURE.md` for design. Keep docs and code in sync: change the contract and data model first, then the code, then `CHANGELOG.md`.
 
 ## 8. Definition of done for the project
 SRD acceptance check passes (all five points), test plan results recorded honestly, load results logged, and the operator has rehearsed the demo and the lab query bank.
