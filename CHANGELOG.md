@@ -89,3 +89,6 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] Final integration testing and documentation update (t_a1ea2a6e, 2026-12-24)
   - Files: CHANGELOG.md, HANDOFF.md, package.json, scripts/db-seed.sh, scripts/db-setup.sh, scripts/demo-dry-run.js, scripts/load/l4-serializable.js, scripts/load/l5-deadlock.js, scripts/load/l6-pool.js, scripts/load/l7-mongo-indexes.js, scripts/load/l8-consistency.js, scripts/load/mongo-explain.js, scripts/load/results/FINAL-2026-12-24.md, scripts/load/results/results-final-2026-12-24.jsonl, scripts/stack.js, tests/integration/api.test.js, tests/integration/plans.test.js
   - Verified locally: lint, npm test, test:integration, load:L1-L8, load:verify, demo:dry-run all exit 0
+- [done] Final integration testing and documentation update (t_f1744985, 2026-12-24)
+  - Files: .env.example, HANDOFF.md, docs/02_API_CONTRACT.md, docs/04_TEST_PLAN.md, docs/05_APP_FLOW.md, docs/06_PRD.md, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/LOAD_TEST_PLAN.md, docs/SECURITY.md, docs/SETUP.md, package.json, scripts/db-seed.sh, scripts/db-setup.sh, scripts/demo-dry-run.js, scripts/load/l4-serializable.js, scripts/load/l5-deadlock.js, scripts/load/l6-pool.js, scripts/load/l7-mongo-indexes.js, scripts/load/l8-consistency.js and 34 more
+  - Verified by the factory: checks passed and reviewed before merge
