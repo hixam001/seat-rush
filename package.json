@@ -41,7 +41,8 @@
     "test:api:reviews": "node --test tests/reviews/",
     "test:api:dashboard": "node --test tests/dashboard/",
     "test:worker": "node --test tests/worker/",
-    "demo:dry-run": "node scripts/demo-dry-run.js"
+    "demo:dry-run": "node scripts/demo-dry-run.js",
+    "e2e": "node --test --test-concurrency=1 e2e/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

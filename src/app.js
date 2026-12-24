@@ -9,7 +9,7 @@ const express = require('express');
 const { createAuthRouter } = require('./routes/auth');
 const { createEventsRouter } = require('./routes/events');
 const { createSeatsRouter, createBookingsRouter } = require('./routes/bookings');
-const { createReviewsRouter } = require('./routes/reviews');
+const { createReviewsRouter, createEventReviewsRouter } = require('./routes/reviews');
 const { createDashboardRouter } = require('./routes/dashboard');
 const { notFound, errorHandler } = require('./middleware/errors');
 
@@ -49,6 +49,9 @@ function createApp({ users, tokens, events, bookings, reviews, dashboard, bcrypt
   }
 
   if (reviews) {
+    const eventReviewsRouter = createEventReviewsRouter({ reviews, tokens });
+    app.use('/api/v1/events/:eventId/reviews', eventReviewsRouter);
+    app.use('/api/events/:eventId/reviews', eventReviewsRouter);
     const reviewsRouter = createReviewsRouter({ reviews, tokens });
     app.use('/api/v1/reviews', reviewsRouter);
     app.use('/api/reviews', reviewsRouter);
@@ -90,7 +93,7 @@ function main() {
     tokens: createTokenService({ secret: config.JWT_SECRET, expiresIn: config.JWT_EXPIRES_IN }),
     events: createEventsRepo({ mongoDb, pool }),
     bookings,
-    reviews: createReviewsRepo({ mongoDb, pool }),
+    reviews: createReviewsRepo({ mongoDb, pool, logger: defaultLogger }),
     dashboard: createDashboardRepo({ pool, mongoDb, logger: defaultLogger }),
     logger: defaultLogger,
   });

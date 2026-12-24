@@ -48,8 +48,26 @@ function buildFilter({ eventId, userId, rating, minRating }) {
   return filter;
 }
 
-function createReviewsRepo({ mongoDb, pool, now = () => new Date() }) {
+function createReviewsRepo({ mongoDb, pool, now = () => new Date(), logger }) {
   const col = () => mongoDb.collection('reviews');
+
+  /**
+   * Recompute the catalog rating summary (event_catalog.rating) from the
+   * event's reviews (docs/ARCHITECTURE.md, docs/05_APP_FLOW.md Flow C). It is
+   * a derived read model: a failure is logged and does not undo the review.
+   */
+  async function refreshRating(eventId) {
+    try {
+      const [stats] = await col().aggregate([
+        { $match: { pgEventId: eventId } },
+        { $group: { _id: null, avg: { $avg: '$rating' }, count: { $sum: 1 } } },
+      ]).toArray();
+      const rating = stats ? { avg: Math.round(stats.avg * 100) / 100, count: stats.count } : { avg: 0, count: 0 };
+      await mongoDb.collection('event_catalog').updateOne({ pgEventId: eventId }, { $set: { rating } });
+    } catch (err) {
+      if (logger) logger.warn('catalog rating refresh failed', { eventId, err: err.message });
+    }
+  }
 
   async function loadBooking(bookingId) {
     const { rows } = await pool.query(
@@ -103,10 +121,37 @@ function createReviewsRepo({ mongoDb, pool, now = () => new Date() }) {
         await col().deleteOne({ _id: insertedId }).catch(() => {});
         throw err;
       }
+      await refreshRating(eventId);
       return toReview(doc);
     } catch (err) {
       throw mapError(err);
     }
+  }
+
+  /**
+   * Review an event (POST /events/:eventId/reviews). The authorizing booking is
+   * the caller's oldest confirmed booking for the event, found in PostgreSQL.
+   * @param {{eventId:number, userId:number, rating:number, title?:string, body:string}} input
+   */
+  async function createForEvent({ eventId, userId, ...input }) {
+    let row;
+    try {
+      ({ rows: [row] } = await pool.query(
+        `SELECT e.event_id,
+                (SELECT bk.booking_id FROM bookings bk
+                  WHERE bk.event_id = e.event_id AND bk.user_id = $2 AND bk.status = 'confirmed'
+                  ORDER BY bk.booking_id LIMIT 1) AS confirmed_booking_id
+           FROM events e WHERE e.event_id = $1`,
+        [eventId, userId],
+      ));
+    } catch (err) {
+      throw mapError(err);
+    }
+    if (!row) throw new ApiError('NOT_FOUND', 'Event not found.');
+    if (row.confirmed_booking_id === null || row.confirmed_booking_id === undefined) {
+      throw new ApiError('FORBIDDEN', 'A confirmed booking for this event is required to review it.');
+    }
+    return create({ bookingId: Number(row.confirmed_booking_id), userId, ...input });
   }
 
   async function list(params) {
@@ -142,7 +187,7 @@ function createReviewsRepo({ mongoDb, pool, now = () => new Date() }) {
     }
   }
 
-  return { create, list, findById, remove };
+  return { create, createForEvent, list, findById, remove };
 }
 
 module.exports = { createReviewsRepo, toReview, buildFilter };

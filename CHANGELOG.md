@@ -4,6 +4,10 @@ All notable changes to SeatRush are recorded here. Format follows [Keep a Change
 
 ## [Unreleased]
 ### Added
+- `POST /events/:eventId/reviews` (contract path; uses the caller's confirmed booking for the event). A new review
+  refreshes `event_catalog.rating`; the outbox worker creates a `notifications` document for `booking.confirmed`
+- `npm run e2e` (`e2e/`): starts a private PostgreSQL cluster, a scratch MongoDB database, `node src/app.js` and the
+  outbox worker, then runs flows A-D of `docs/05_APP_FLOW.md` over HTTP. Endpoint matrix in `docs/WIRING.md`
 - PostgreSQL schema, functions, triggers, views, roles, seed (`db/postgres/`); MongoDB collections, indexes, seed (`db/mongo/`)
 - API: auth, events, bookings, payments, reviews, organizer dashboard; outbox worker (`npm run worker`)
 - Load scripts L1-L8 and `load:verify` (`scripts/load/`); `lab_practice` datasets with solved lab queries
