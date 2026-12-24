@@ -48,4 +48,9 @@ Newest entries last. Items listed here are implemented and take precedence over 
   - Verified by the factory: checks passed and reviewed before merge
 - [done] Reviews module (t_2a60e2ce, 2026-12-24)
   - Files: db/postgres/schema.sql, package.json, src/app.js, src/repositories/reviews.js, src/reviews/validation.js, src/routes/reviews.js, tests/reviews/fakes.js, tests/reviews/reviews.test.js
+- [done] Payment processing endpoints (t_158d3002, 2026-12-24)
+  - Files: src/bookings/validation.js, src/repositories/bookings.js, src/routes/bookings.js, tests/bookings/fake-pg.js, tests/bookings/payments.test.js
+  - Verified by the factory: checks passed and reviewed before merge
+- [done] Payment processing endpoints (t_f1825731, 2026-12-24)
+  - Files: src/bookings/validation.js, src/repositories/bookings.js, src/routes/bookings.js, tests/bookings/fake-pg.js, tests/bookings/payments.test.js
   - Verified by the factory: checks passed and reviewed before merge

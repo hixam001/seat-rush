@@ -139,6 +139,22 @@ function createBookingsRepo(pool, { holdMinutes = 10, maxSeats = 6 } = {}) {
       });
     },
 
+    /**
+     * Simulated payment: confirm_booking locks the booking and its seats, checks
+     * owner / expiry / state, marks seats sold, inserts a succeeded payment and
+     * confirms the booking (the outbox row comes from trg_bookings_outbox), all
+     * in this one transaction. A second call sees status 'confirmed' and fails
+     * with INVALID_STATE, so a booking is never charged twice.
+     */
+    async pay(bookingId, userId, method) {
+      return inTransaction(async (client) => {
+        const { rows } = await client.query('SELECT confirm_booking($1, $2, $3) AS payment_id',
+          [bookingId, userId, method]);
+        const b = await loadBooking(client, bookingId);
+        return { bookingId, status: b.status, paymentId: Number(rows[0].payment_id), confirmedAt: b.confirmedAt };
+      });
+    },
+
     /** Expire pending bookings past expires_at and free stale holds. Returns bookings expired. */
     async releaseExpiredHolds() {
       try {
