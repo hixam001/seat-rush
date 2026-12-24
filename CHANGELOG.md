@@ -40,3 +40,6 @@ Newest entries last. Items listed here are implemented and take precedence over 
 - [done] Events search and detail endpoints (t_33afa77f, 2026-12-24)
   - Files: db/mongo/collections.js, package.json, src/app.js, src/db/mongo.js, src/events/validation.js, src/repositories/events.js, src/routes/events.js, tests/events/events.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Booking endpoints with concurrency safety (t_66897d1a, 2026-12-24)
+  - Files: package.json, src/app.js, src/bookings/validation.js, src/repositories/bookings.js, src/routes/bookings.js, src/workers/holds.js, tests/bookings/bookings.test.js, tests/bookings/fake-pg.js
+  - Verified by the factory: checks passed and reviewed before merge
