@@ -60,3 +60,6 @@ Newest entries last. Items listed here are implemented and take precedence over 
 - [done] Outbox worker (t_6e5b508b, 2026-12-24)
   - Files: package.json, src/workers/outbox-core.js, src/workers/outbox.js, tests/worker/outbox.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Load testing and verification scripts (t_9ff98b03, 2026-12-24)
+  - Files: package.json, scripts/load/checks.js, scripts/load/l1-bookings.js, scripts/load/l2-payments.js, scripts/load/l3-reviews.js, scripts/load/lib.js, scripts/load/out/.gitignore, scripts/load/prepare.js, scripts/load/results/RESULTS.md, scripts/load/results/results-2026-12-24.jsonl, scripts/load/scenarios.js, scripts/load/sql/verify.sql, scripts/load/verify.js, tests/unit/loadtest.test.js
+  - Verified by the factory: checks passed and reviewed before merge
