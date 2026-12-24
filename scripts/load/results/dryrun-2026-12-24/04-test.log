@@ -1,0 +1,235 @@
+$ npm test
+# 2026-12-24T14:10:29Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 test
+npm notice run node --test tests/
+▶ auth endpoints
+  ✔ register creates a customer with a bcrypt hash (123.96066ms)
+  ✔ register accepts `name` alias on /api/auth (17.640006ms)
+  ✔ duplicate email returns 409 EMAIL_TAKEN (28.571529ms)
+  ✔ invalid register input returns 400 VALIDATION_ERROR (36.104176ms)
+  ✔ login returns a JWT with user id and expiry (11.842068ms)
+  ✔ wrong credentials return 401 with a generic message (13.895639ms)
+  ✔ me requires a valid token and returns the profile (16.788477ms)
+  ✔ logout revokes the token (13.546061ms)
+  ✔ unknown route returns 404 NOT_FOUND (2.599278ms)
+✔ auth endpoints (279.284245ms)
+▶ auth endpoints when the users repo throws a plain Error
+  ✔ returns 500 with the contract INTERNAL code (11.219803ms)
+✔ auth endpoints when the users repo throws a plain Error (13.351618ms)
+▶ users repository (mocked pool)
+  ✔ maps unique violation to EMAIL_TAKEN and uses parameters (0.762297ms)
+  ✔ maps connection failures to DB_UNAVAILABLE (0.200402ms)
+  ✔ maps rows to camelCase users (0.211351ms)
+✔ users repository (mocked pool) (1.332789ms)
+▶ validation
+  ✔ booking request: seatIds xor quantity, cap, ints, no duplicates (3.158962ms)
+  ✔ seat query defaults and bounds (0.751397ms)
+✔ validation (9.06702ms)
+▶ mapBookingError
+  ✔ maps function errors and sqlstates to contract codes (1.092638ms)
+✔ mapBookingError (1.516378ms)
+▶ GET /events/:eventId/seats
+  ✔ 401 without token, 404 unknown event, 200 seat map (109.031969ms)
+✔ GET /events/:eventId/seats (109.8856ms)
+▶ POST /bookings
+  ✔ 201 with seatIds: holds seats, writes outbox, userId from token (41.438985ms)
+  ✔ 201 with quantity uses book_best_available (18.037694ms)
+  ✔ T2: concurrent requests for one seat -> exactly one 201, rest 409 (99.133187ms)
+  ✔ concurrent best-available never double-sells (57.357618ms)
+  ✔ T5: partially unavailable request rolls back fully (8.962541ms)
+  ✔ error mapping: 400, 401, 404 event, 409 not on sale (27.908948ms)
+  ✔ deadlock is retried; persistent lock errors give 503 RETRY_LATER (33.960215ms)
+✔ POST /bookings (290.895783ms)
+▶ POST /bookings/:id/cancel
+  ✔ owner cancels and seats are released; repeat 409; other user 403; unknown 404 (27.86849ms)
+✔ POST /bookings/:id/cancel (28.15314ms)
+▶ hold expiry
+  ✔ sweeper calls release_expired_holds and survives errors (0.666083ms)
+✔ hold expiry (0.781669ms)
+▶ GET /bookings/:id
+  ✔ owner reads booking (payment after pay); other customer 403; staff 200; unknown 404; bad id 400; signed out 401 (25.779146ms)
+  ✔ box_office and admin may read any booking (2.844738ms)
+✔ GET /bookings/:id (28.976663ms)
+▶ validatePaymentRequest
+  ✔ accepts card, wallet, cash; rejects everything else (3.834972ms)
+✔ validatePaymentRequest (6.696336ms)
+▶ POST /bookings/:id/pay
+  ✔ T3 payment confirmation: booking confirmed, seats sold, payment succeeded, outbox written (118.815134ms)
+  ✔ wallet and cash are supported (46.818266ms)
+  ✔ double payment returns 409 INVALID_STATE and charges once (45.499349ms)
+  ✔ only the owner can pay: 403 for others, 401 without token (26.32237ms)
+  ✔ payment after hold expiry returns 409 HOLD_EXPIRED; before expiry is allowed (31.008754ms)
+  ✔ cancelled booking cannot be paid (39.614662ms)
+  ✔ 400 bad method or id, 404 unknown booking, failure rolls back (45.262463ms)
+✔ POST /bookings/:id/pay (357.575632ms)
+▶ GET /organizer/events/:eventId/dashboard
+  ✔ owner gets combined PostgreSQL + MongoDB data (104.960852ms)
+  ✔ v1 path works and admin can view any event (41.193629ms)
+  ✔ 401 without a valid token (17.654717ms)
+  ✔ 403 for a non-owner organizer or a customer (25.197509ms)
+  ✔ 404 for an unknown event, 400 for a bad id (19.338533ms)
+  ✔ MongoDB down: 200 with PostgreSQL data and mongo flagged unavailable (23.17763ms)
+  ✔ PostgreSQL down: 503 DB_UNAVAILABLE (6.464009ms)
+✔ GET /organizer/events/:eventId/dashboard (241.027792ms)
+▶ MongoDB database layer
+  ✔ creates every data-model collection with a strict $jsonSchema validator (3.804546ms)
+  ✔ creates the indexes listed in docs/03_DATA_MODEL.md (5.294731ms)
+  ✔ seeds the planned volumes (scaled) and links to PostgreSQL ids (51.031879ms)
+  ✔ catalog ratings match an aggregation over reviews (3.246012ms)
+  ✔ text, geo and compound queries return results through indexes (11.212113ms)
+  ✔ validators reject bad documents and unique indexes reject duplicates (8.527325ms)
+  ✔ outbox: applyOutboxEvent builds the snapshot timeline idempotently (5.912156ms)
+  ✔ lab_practice: lab collections exist with indexed, explainable data (7.870723ms)
+  ✔ re-running setup is idempotent (597.06206ms)
+✔ MongoDB database layer (1612.28431ms)
+▶ PostgreSQL database layer
+  ✔ idempotency: all 6 SQL scripts re-run cleanly (4739.588365ms)
+  ✔ schema: 13 tables, monthly audit_log partitions, and required indexes (4.398294ms)
+  ✔ constraints: users reject invalid roles and duplicate emails (3.343918ms)
+  ✔ constraints: venues, seats, and events enforce checks and organizer role (3.934048ms)
+  ✔ constraints: staff, bookings, payments, outbox, geo and partition pruning (8.337555ms)
+  ✔ D5: uq_active_seat blocks duplicate active seat and allows inactive history (3.472371ms)
+  ✔ D1 & D2: salary update logs history + audit; >30% raise fails (5.203222ms)
+  ✔ D4: selling last seat marks event sold_out; cancelling restores on_sale (47.876598ms)
+  ✔ T1: book_seats -> confirm_booking -> cancel_booking lifecycle and outbox (94.633714ms)
+  ✔ T6: book_seats and book_best_available enforce bounds and event status (85.743048ms)
+  ✔ T7: late payment fails with HOLD_EXPIRED and release_expired_holds frees seats (79.585466ms)
+  ✔ T2: concurrent overlapping book_seats yields 1 winner and 0 partial holds (42.854091ms)
+  ✔ T3: 20 concurrent book_best_available vs 10 seats -> 10 win, 10 fail, 0 duplicates (77.616733ms)
+  ✔ views: all 5 views and mv_daily_sales return accurate data without sensitive fields (130.669345ms)
+  ✔ D3 & SECURITY.md: least-privilege database roles enforce exact permissions (10.147879ms)
+  ✔ seed: planned volumes and LOAD_TEST_PLAN.md consistency invariants hold (87.291679ms)
+✔ PostgreSQL database layer (5472.116376ms)
+▶ validateSearch
+  ✔ defaults page 1, limit 20 (2.2549ms)
+  ✔ accepts limit 100, rejects 101 and 0 (1.254802ms)
+  ✔ geo: both coords required, radius aliases, default radius 10 (1.193771ms)
+  ✔ rejects arrays and overlong text (0.370601ms)
+✔ validateSearch (7.245673ms)
+▶ buildSearchQuery
+  ✔ city/category are normalized exact matches; drafts hidden (4.110666ms)
+  ✔ q uses $text and sorts by text score (0.409535ms)
+  ✔ near uses $geoWithin $centerSphere in radians with [lng, lat] (0.570192ms)
+  ✔ normalizeCity (0.547869ms)
+✔ buildSearchQuery (6.723907ms)
+▶ GET /api/events
+  ✔ returns contract-shaped page with filters applied (122.946732ms)
+  ✔ pagination computes skip and is served under /api/v1 too (14.958158ms)
+  ✔ distance search passes a geo filter (17.104631ms)
+  ✔ invalid query -> 400 envelope (8.272394ms)
+  ✔ mongo down -> 503 DB_UNAVAILABLE (8.777457ms)
+  ✔ unexpected error -> 500 INTERNAL without leaking details (7.355854ms)
+✔ GET /api/events (180.443791ms)
+▶ GET /api/events/:id
+  ✔ returns detail plus live availability from PostgreSQL (8.810047ms)
+  ✔ missing statuses count as zero (6.526376ms)
+  ✔ unknown event -> 404 and no PostgreSQL query (9.043294ms)
+  ✔ non-numeric id -> 400 (14.516179ms)
+  ✔ PostgreSQL down -> 503 DB_UNAVAILABLE (13.908383ms)
+✔ GET /api/events/:id (53.396149ms)
+▶ app without events repo
+  ✔ events routes are not mounted -> 404 envelope (4.978767ms)
+✔ app without events repo (6.667382ms)
+▶ integration: critical tests T1-T10
+  ﹣ T1: register, log in, book 2 seats, pay -> confirmed, sold, succeeded (4.274741ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T2: two customers book the same seat at once -> one 201, one 409 SEAT_UNAVAILABLE (0.192218ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T3: 200 clients compete for 50 seats -> 50 x 201, 150 x 409, zero duplicates (0.116365ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T4: signed-out request to a protected endpoint -> 401 (0.115079ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T5: customer B reads, pays or cancels customer A's booking -> 403 (0.155548ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T6: empty body, 0 seats, 7 seats, bad rating, unknown mode -> 400 VALIDATION_ERROR (0.260012ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T7: pay after the hold expired -> 409 HOLD_EXPIRED; seats available after sweep (0.431642ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T8: MongoDB down -> dashboard 200 with ratings null and sources.mongo unavailable (0.231198ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T9: outbox worker restarted mid-run -> no lost or duplicated snapshots (0.40873ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ T10: organizer opens another organizer's dashboard -> 403 (0.945596ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+✔ integration: critical tests T1-T10 (10.278364ms)
+▶ integration: query plans D6-D7
+  ﹣ D6: key booking queries go from Seq Scan to Index/Bitmap scan (0.655444ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+  ﹣ D7: Mongo COLLSCAN becomes IXSCAN and totalDocsExamined drops (0.22958ms) # set SEATRUSH_REQUIRE_DB=1 or SEATRUSH_INTEGRATION=1
+✔ integration: query plans D6-D7 (3.769955ms)
+▶ validation
+  ✔ review input: rating 1-5 integer, text required (3.645205ms)
+  ✔ query and id (0.838641ms)
+✔ validation (6.427853ms)
+▶ POST /reviews/:bookingId
+  ✔ creates a review in MongoDB and writes an outbox event (110.46538ms)
+  ✔ one review per booking (and per event/user pair) (30.931644ms)
+  ✔ auth, ownership, status, existence and validation errors (18.829506ms)
+  ✔ outbox failure removes the review again (5.585694ms)
+  ✔ MongoDB down maps to 503 DB_UNAVAILABLE (4.465092ms)
+✔ POST /reviews/:bookingId (171.253354ms)
+▶ GET and DELETE /reviews
+  ✔ lists with pagination (newest first) and filters (30.328636ms)
+  ✔ gets one review by id (14.112593ms)
+  ✔ delete is admin only (13.717632ms)
+✔ GET and DELETE /reviews (58.59187ms)
+✔ buildConfig returns typed defaults for optional keys (4.415ms)
+✔ buildConfig coerces numeric and boolean overrides (2.755205ms)
+✔ buildConfig accepts "0.0" for PAYMENT_FAILURE_RATE (5.690348ms)
+✔ buildConfig throws listing ALL missing required variables (0.712965ms)
+✔ buildConfig rejects out-of-range PORT and bad DEMO_MODE together (0.355573ms)
+✔ buildConfig rejects non-integer PORT and negative HOLD_MINUTES (0.239515ms)
+✔ buildConfig rejects PAYMENT_FAILURE_RATE above 1 (0.237252ms)
+✔ every contract error code is defined with the right status (1.272451ms)
+✔ ERROR_CODES has no extra codes beyond the contract (1.984806ms)
+✔ every code has a human-readable default message (0.23214ms)
+✔ ApiError serializes to the exact contract shape (0.299226ms)
+✔ ApiError falls back to the default message (1.306588ms)
+✔ ApiError rejects unknown codes (0.520379ms)
+✔ statusFor falls back to 500 for unknown codes (0.147136ms)
+✔ tests/setup.js exposes database connection helpers (185.201882ms)
+✔ tests/helpers/db.js exposes reset helpers (4.597372ms)
+✔ PostgreSQL setup creates the lab_practice schema and every lab table (8.837068ms)
+✔ MongoDB seed loads every lab collection into lab_practice (0.44751ms)
+✔ Lab 1 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (1.35523ms)
+✔ Lab 2 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.414223ms)
+✔ Lab 3 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.596942ms)
+✔ Lab 4 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.414474ms)
+✔ Lab 5 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.339927ms)
+✔ Lab 6 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.312737ms)
+✔ Lab 7 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.354604ms)
+✔ Lab 8 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (1.218123ms)
+✔ Lab 9 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.374326ms)
+✔ Lab 10 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.259245ms)
+✔ Lab 11 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.325543ms)
+✔ Lab 12 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.516468ms)
+✔ Lab 13 has a solved PostgreSQL file with Manual/Explain per exercise and a final ROLLBACK (0.87482ms)
+✔ Lab 7 has a solved MongoDB file with Manual/Explain per exercise (0.563576ms)
+✔ Lab 8 has a solved MongoDB file with Manual/Explain per exercise (0.541111ms)
+✔ Lab 9 has a solved MongoDB file with Manual/Explain per exercise (0.207956ms)
+✔ Lab 10 has a solved MongoDB file with Manual/Explain per exercise (0.3838ms)
+✔ Lab 11 has a solved MongoDB file with Manual/Explain per exercise (0.203077ms)
+✔ Lab 12 has a solved MongoDB file with Manual/Explain per exercise (0.180484ms)
+✔ Lab 13 has a solved MongoDB file with Manual/Explain per exercise (0.30593ms)
+✔ package.json exposes the lab seed and verify scripts (0.459395ms)
+✔ percentile uses nearest rank (3.545127ms)
+✔ summarize counts statuses, 5xx and timeouts (2.507359ms)
+✔ check passes only on strict equality (0.462224ms)
+✔ shuffle is deterministic and a permutation (0.874907ms)
+✔ runBurst and runPaced flatten results and respect the window (60.518531ms)
+✔ L1 plan: every seat requested by two different users, 4 requests per user (1.199746ms)
+✔ scenario sizes match the ticket (0.263851ms)
+✔ windowMs reads and validates the environment (1.396696ms)
+✔ every verification check references a defined query (1.109701ms)
+✔ logger emits one JSON line with timestamp, level and msg (2.655359ms)
+✔ records below the configured level are dropped (1.019344ms)
+✔ errors go to stderr, info/warn to stdout (0.275484ms)
+✔ child() merges base fields into every record (0.326665ms)
+✔ LEVELS are ordered debug < info < warn < error (0.168638ms)
+✔ select uses FOR UPDATE SKIP LOCKED on pending rows in outbox_id order (1.130425ms)
+✔ processBatch applies booking events and marks them processed (5.782284ms)
+✔ replaying an already-applied event changes nothing (dedupe by outboxId) (0.800672ms)
+✔ review.created rows are acknowledged without touching snapshots (0.43181ms)
+✔ failure commits earlier rows, leaves the failed row pending, and rethrows (1.825955ms)
+✔ concurrent batches never take the same row (SKIP LOCKED) (0.943709ms)
+✔ backoffDelay grows exponentially and is capped (0.821423ms)
+✔ worker loop retries after an error and drains the backlog (11.851598ms)
+✔ once mode drains full batches and exits (0.597751ms)
+ℹ tests 172
+ℹ suites 25
+ℹ pass 160
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 12
+ℹ todo 0
+ℹ duration_ms 5613.344027
+# exit=0

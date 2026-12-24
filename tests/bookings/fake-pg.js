@@ -150,6 +150,11 @@ function createFakeDb({ seats = 10, sold = [], eventStatus = 'on_sale', delayMs 
           const b = view('bookings').get(Number(p[0]));
           return { rows: b ? [b] : [] };
         }
+        if (sql.includes('FROM payments')) {
+          const list = (staged && staged.payments) || state.payments;
+          const ps = list.filter((x) => x.booking_id === Number(p[0]));
+          return { rows: ps.slice(-1).map((x) => ({ ...x, created_at: new Date(state.now) })) };
+        }
         if (sql.includes('FROM booking_items')) {
           const b = view('bookings').get(Number(p[0]));
           return { rows: b.items.map((s) => view('seats').get(s)) };

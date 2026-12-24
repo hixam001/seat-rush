@@ -14,7 +14,7 @@
 | Database access | API uses `seatrush_app`; humans use role-specific logins; analyst role cannot read `payments` or `users.password_hash` |
 | Secrets | `.env` only, listed in `.gitignore`; `.env.example` holds placeholders |
 | Errors | Uniform JSON; no stack traces or SQL text in responses |
-| Demo code | `/demo/bookings` exists only when `DEMO_MODE=true` |
+| Demo code | Not implemented: `/demo/bookings` does not exist, so no unsafe code path ships (`DEMO_MODE` is unused) |
 | Audit | Triggers log changes to bookings, payments, staff |
 | Logs | Do not log tokens, passwords or full request bodies |
 

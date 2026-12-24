@@ -78,7 +78,7 @@ Review writes go the other direction: the API checks PostgreSQL for a confirmed 
 | Failure | Effect | Handling |
 |---|---|---|
 | MongoDB down | Search, reviews, snapshots unavailable | Search/review return `503`; dashboard degrades; bookings continue; outbox backs up |
-| PostgreSQL down | No booking, availability or dashboard | `503 DB_UNAVAILABLE`; `/health` shows `down` |
+| PostgreSQL down | No booking, availability or dashboard | `503 DB_UNAVAILABLE` (`/health` is not implemented) |
 | API crash after hold | Seats stay `held` | Expiry sweeper releases them |
 | Worker crash | Backlog grows | Restart; idempotent replay |
 | Pool exhausted | Slow or timed-out requests | Pool size and queue timeout configured; measured in L6 |
@@ -89,7 +89,7 @@ Review writes go the other direction: the API checks PostgreSQL for a confirmed 
 JWT bearer tokens (HS256, 1 hour); bcrypt password hashes; parameterized queries; ownership checks inside queries; API connects as `seatrush_app` with minimal rights; analysts and organizers get views only; secrets in environment variables. See `SECURITY.md`.
 
 ## 9. Configuration
-See `.env.example`: `PORT`, `PG_*` (including `PG_POOL_MAX`), `MONGO_URI`, `MONGO_DB`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `HOLD_MINUTES`, `MAX_SEATS_PER_BOOKING`, `DEMO_MODE`, `PAYMENT_FAILURE_RATE`, `OUTBOX_POLL_MS`.
+See `.env.example`: `PORT`, `PG_*` (including `PG_POOL_MAX`), `MONGO_URI`, `MONGO_DB`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `HOLD_MINUTES`, `MAX_SEATS_PER_BOOKING`, `DEMO_MODE` (parsed but unused; demo modes are not implemented), `PAYMENT_FAILURE_RATE`, `OUTBOX_POLL_MS`.
 
 ## 10. Planned repository layout
 ```
@@ -97,11 +97,11 @@ seatrush/
 ├─ README.md  CHANGELOG.md  HANDOFF.md  .env.example
 ├─ docs/                      (this documentation set)
 ├─ db/
-│  ├─ postgres/   01_schema.sql 02_indexes.sql 03_functions.sql 04_triggers.sql
-│  │              05_views.sql 06_roles.sql seed/ lab_practice/
-│  └─ mongo/      01_collections.js 02_indexes.js seed/ lab_practice/
+│  ├─ postgres/   schema.sql (tables + indexes) functions.sql triggers.sql
+│  │              views.sql roles.sql seed.sql lab_practice/
+│  └─ mongo/      setup.js collections.js outbox.js pg-mirror.js seed.js lab_practice/
 ├─ src/           app.js config/ db/ middleware/ routes/ services/ workers/
-├─ loadtest/      prepare.js race.js throughput.js mongo_volume.js sql/
+├─ scripts/       db-setup.sh db-seed.sh demo-dry-run.js load/ (prepare.js, l1-…l8-*.js, verify.js; no race.js)
 └─ tests/
 ```
 
@@ -112,4 +112,4 @@ seatrush/
 - Known trade-off: booking logic in PL/pgSQL is atomic and lab-relevant, but harder to unit test than application code.
 
 ## 12. Observability
-`pg_stat_activity`, `pg_stat_statements` (if enabled), `pg_locks`; MongoDB `serverStatus`, `db.currentOp()`, profiler; API logs with request id, route, status, duration; outbox backlog query exposed in `/health` (P1).
+`pg_stat_activity`, `pg_stat_statements` (if enabled), `pg_locks`; MongoDB `serverStatus`, `db.currentOp()`, profiler; API logs with request id, route, status, duration; outbox backlog query (the planned `/health` endpoint is not implemented).

@@ -1,0 +1,18 @@
+$ npm run load:L2
+# 2026-12-24T14:11:43Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=seatrush_app
+npm notice run seat-rush@0.1.0 load:L2
+npm notice run node scripts/load/l2-payments.js
+
+== L2 payment callback flood (PASS) ==
+{"total":1000,"byStatus":{"200":100,"409":900},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":4.7,"p95":41.7,"p99":76,"durationMs":9996,"rps":100}
+  [ok] callbacks sent: 1000 (expected 1000)
+  [ok] 200 paid: 100 (expected 100)
+  [ok] 409 already paid: 900 (expected 900)
+  [ok] 5xx errors: 0 (expected 0)
+  [ok] timeouts / network errors: 0 (expected 0)
+  [ok] distinct bookings paid: 100 (expected 100)
+  [ok] distinct payment ids: 100 (expected 100)
+  [ok] 409 code(s): "INVALID_STATE" (expected "INVALID_STATE")
+  [ok] sent within window (10000 ms + 2 s): true (expected true)
+results appended to scripts/load/out/results.jsonl
+# exit=0

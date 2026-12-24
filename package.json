@@ -11,6 +11,7 @@
   },
   "scripts": {
     "test": "node --test tests/",
+    "test:integration": "SEATRUSH_REQUIRE_DB=1 node --test --test-concurrency=1 tests/db/ tests/integration/",
     "test:db": "SEATRUSH_REQUIRE_DB=1 node --test tests/db/",
     "test:mongo": "SEATRUSH_REQUIRE_DB=1 node --test tests/db/mongo.test.js",
     "lint": "eslint .",
@@ -23,8 +24,12 @@
     "load:L1": "node scripts/load/l1-bookings.js",
     "load:L2": "node scripts/load/l2-payments.js",
     "load:L3": "node scripts/load/l3-reviews.js",
+    "load:L4": "node scripts/load/l4-serializable.js",
+    "load:L5": "node scripts/load/l5-deadlock.js",
+    "load:L6": "node scripts/load/l6-pool.js",
+    "load:L7": "node scripts/load/l7-mongo-indexes.js",
+    "load:L8": "node scripts/load/l8-consistency.js",
     "load:verify": "node scripts/load/verify.js",
-    "load:race": "node loadtest/race.js",
     "lab:seed:postgres": "bash scripts/lab-postgres.sh seed",
     "lab:seed:mongo": "bash scripts/lab-mongo.sh seed",
     "lab:verify:postgres": "bash scripts/lab-postgres.sh verify",
@@ -35,7 +40,8 @@
     "test:bookings": "node --test tests/bookings/",
     "test:api:reviews": "node --test tests/reviews/",
     "test:api:dashboard": "node --test tests/dashboard/",
-    "test:worker": "node --test tests/worker/"
+    "test:worker": "node --test tests/worker/",
+    "demo:dry-run": "node scripts/demo-dry-run.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

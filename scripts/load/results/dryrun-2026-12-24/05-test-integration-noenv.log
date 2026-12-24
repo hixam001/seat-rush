@@ -1,0 +1,63 @@
+$ npm run test:integration
+# 2026-12-24T14:09:50Z PG_DATABASE= MONGO_DB= PG_USER=postgres
+npm notice run seat-rush@0.1.0 test:integration
+npm notice run SEATRUSH_REQUIRE_DB=1 node --test --test-concurrency=1 tests/db/ tests/integration/
+▶ MongoDB database layer
+  ✔ creates every data-model collection with a strict $jsonSchema validator (2.348423ms)
+  ✔ creates the indexes listed in docs/03_DATA_MODEL.md (3.884116ms)
+  ✔ seeds the planned volumes (scaled) and links to PostgreSQL ids (40.97487ms)
+  ✔ catalog ratings match an aggregation over reviews (2.234943ms)
+  ✔ text, geo and compound queries return results through indexes (5.731359ms)
+  ✔ validators reject bad documents and unique indexes reject duplicates (3.846134ms)
+  ✔ outbox: applyOutboxEvent builds the snapshot timeline idempotently (4.547425ms)
+  ✔ lab_practice: lab collections exist with indexed, explainable data (8.466754ms)
+  ✔ re-running setup is idempotent (1001.787555ms)
+✔ MongoDB database layer (1665.861899ms)
+▶ PostgreSQL database layer
+  ✔ idempotency: all 6 SQL scripts re-run cleanly (4090.670178ms)
+  ✔ schema: 13 tables, monthly audit_log partitions, and required indexes (3.680543ms)
+  ✔ constraints: users reject invalid roles and duplicate emails (2.207957ms)
+  ✔ constraints: venues, seats, and events enforce checks and organizer role (4.954462ms)
+  ✔ constraints: staff, bookings, payments, outbox, geo and partition pruning (8.216992ms)
+  ✔ D5: uq_active_seat blocks duplicate active seat and allows inactive history (4.569671ms)
+  ✔ D1 & D2: salary update logs history + audit; >30% raise fails (3.683742ms)
+  ✔ D4: selling last seat marks event sold_out; cancelling restores on_sale (35.667779ms)
+  ✔ T1: book_seats -> confirm_booking -> cancel_booking lifecycle and outbox (81.761353ms)
+  ✔ T6: book_seats and book_best_available enforce bounds and event status (72.77522ms)
+  ✔ T7: late payment fails with HOLD_EXPIRED and release_expired_holds frees seats (58.836681ms)
+  ✔ T2: concurrent overlapping book_seats yields 1 winner and 0 partial holds (34.35524ms)
+  ✔ T3: 20 concurrent book_best_available vs 10 seats -> 10 win, 10 fail, 0 duplicates (75.90723ms)
+  ✔ views: all 5 views and mv_daily_sales return accurate data without sensitive fields (119.42197ms)
+  ✔ D3 & SECURITY.md: least-privilege database roles enforce exact permissions (9.436885ms)
+  ✔ seed: planned volumes and LOAD_TEST_PLAN.md consistency invariants hold (83.994624ms)
+✔ PostgreSQL database layer (4706.899737ms)
+▶ integration: critical tests T1-T10
+  ✔ T1: register, log in, book 2 seats, pay -> confirmed, sold, succeeded (73.620949ms)
+  ✔ T2: two customers book the same seat at once -> one 201, one 409 SEAT_UNAVAILABLE (18.570433ms)
+  ✔ T3: 200 clients compete for 50 seats -> 50 x 201, 150 x 409, zero duplicates (714.903737ms)
+  ✔ T4: signed-out request to a protected endpoint -> 401 (2.571582ms)
+  ✔ T5: customer B reads, pays or cancels customer A's booking -> 403 (21.575764ms)
+  ✔ T6: empty body, 0 seats, 7 seats, bad rating, unknown mode -> 400 VALIDATION_ERROR (13.33755ms)
+  ✔ T7: pay after the hold expired -> 409 HOLD_EXPIRED; seats available after sweep (15.841634ms)
+  ✔ T8: MongoDB down -> dashboard 200 with ratings null and sources.mongo unavailable (347.240769ms)
+  ✔ T9: outbox worker restarted mid-run -> no lost or duplicated snapshots (318.883064ms)
+  ✔ T10: organizer opens another organizer's dashboard -> 403 (15.31697ms)
+✔ integration: critical tests T1-T10 (3337.321315ms)
+▶ integration: query plans D6-D7
+  ✔ D6: key booking queries go from Seq Scan to Index/Bitmap scan (117.426245ms)
+  ℹ D6 customer booking history: before Limit>Sort>Seq Scan 1.46 ms; after Limit>Sort>Bitmap Heap Scan>Bitmap Index Scan 0.04 ms
+  ℹ D6 confirmed bookings of an event: before Aggregate>Seq Scan 1.53 ms; after Aggregate>Bitmap Heap Scan>Bitmap Index Scan 0.05 ms
+  ✔ D7: Mongo COLLSCAN becomes IXSCAN and totalDocsExamined drops (184.892059ms)
+  ℹ D7 Q1 event+type in time range: COLLSCAN 20000 docs -> IXSCAN 0 docs
+  ℹ D7 Q2 latest 20: COLLSCAN 20000 docs -> IXSCAN 20 docs
+  ℹ D7 Q3 event funnel aggregation: COLLSCAN 20000 docs -> IXSCAN 0 docs
+✔ integration: query plans D6-D7 (333.211834ms)
+ℹ tests 37
+ℹ suites 4
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10560.594716
+# exit=0

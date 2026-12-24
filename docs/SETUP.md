@@ -1,25 +1,21 @@
 # Local Setup: SeatRush
 
-> Status: Draft v0.1. Commands below describe the intended setup; scripts will exist once the code is written (see `HANDOFF.md`).
+> Status: v0.2. Commands below match the scripts in `package.json` and were run on 2026-12-24 (output in `scripts/load/results/dryrun-2026-12-24/`).
 
 ## Prerequisites
 - Node.js 20 LTS or newer, npm
 - PostgreSQL 15 or newer (`psql` on PATH)
-- MongoDB 6 or newer as a **replica set** (needed for transactions), or a free Atlas cluster
+- MongoDB 6 or newer. A standalone server runs the app, tests and load scripts; a **replica set** is only needed for lab exercise 13.5 (transactions). Atlas also works
 - `mongosh` (or Compass)
-- Optional: autocannon (`npm i -g autocannon`) and k6 [DECIDE, default is autocannon]
 
 ## 1. PostgreSQL
 ```bash
-createdb -U postgres seatrush
-psql -U postgres -d seatrush -f db/postgres/01_schema.sql
-psql -U postgres -d seatrush -f db/postgres/02_indexes.sql
-psql -U postgres -d seatrush -f db/postgres/03_functions.sql
-psql -U postgres -d seatrush -f db/postgres/04_triggers.sql
-psql -U postgres -d seatrush -f db/postgres/05_views.sql
-psql -U postgres -d seatrush -f db/postgres/06_roles.sql     # set real passwords first
+npm run db:setup   # creates PG_DATABASE if missing, applies db/postgres/{schema,functions,triggers,views,roles}.sql
+npm run db:seed    # loads db/postgres/seed.sql, then MongoDB collections, indexes and seed (db/mongo/setup.js)
 ```
-`npm run db:setup` will run all of these in order. Lab practice data: `db/postgres/lab_practice/01_setup.sql` (schema `lab_practice`).
+Both use `PG_HOST`, `PG_PORT`, `PG_DATABASE` (default `seatrush`) and the admin user `SEATRUSH_SETUP_PG_USER` (default `postgres`; password from `PGPASSWORD` or `~/.pgpass`). The scripts are idempotent.
+`roles.sql` creates the `seatrush_*` roles only if they are missing (dev password `<role>_dev`); change those passwords before any shared use.
+Lab practice: `npm run lab:seed:postgres` / `npm run lab:verify:postgres` (schema `lab_practice`, files in `db/postgres/lab_practice/`; lab 6 needs a user with CREATEROLE).
 
 ## 2. MongoDB
 **Local single-node replica set:**
@@ -31,28 +27,32 @@ mongosh --eval 'rs.initiate({_id:"rs0", members:[{_id:0, host:"localhost:27017"}
 ```
 **Or Atlas:** create a free cluster, add your IP, create a database user, copy the connection string into `MONGO_URI`.
 
-Then `mongosh "$MONGO_URI" db/mongo/01_collections.js db/mongo/02_indexes.js`. Lab practice data: `db/mongo/lab_practice/01_seed.js` (database `lab_practice`).
+Collections, validators, indexes and seed come from `npm run db:seed` (or `npm run db:mongo` on its own, which runs `db/mongo/setup.js`). Lab practice: `npm run lab:seed:mongo` / `npm run lab:verify:mongo` (always uses the database `lab_practice`).
 
 ## 3. Configuration
 ```bash
 cp .env.example .env     # then edit secrets; never commit .env
-npm install
+npm ci
 ```
 
 ## 4. Seed and run
 ```bash
-npm run db:seed          # PostgreSQL + MongoDB seed volumes from 03_DATA_MODEL.md
 npm run dev              # API on http://localhost:3000
 npm run worker           # outbox worker (separate terminal)
 ```
-Check: `curl http://localhost:3000/api/v1/health`
+There is no health endpoint (`/health` is **not implemented**). Check with `curl http://localhost:3000/api/v1/events`.
+
+`PG_PASSWORD` and `JWT_SECRET` must be non-empty (config validation), even with trust auth.
 
 ## 5. Load tests
 ```bash
-DEMO_MODE=true npm run dev
 npm run load:prepare
-npm run load:race -- --scenario=sellout --mode=locked --clients=200
+npm run load:L1 && npm run load:L2 && npm run load:L3
+npm run load:L4   # ... through load:L8 (L4-L8 create fixtures, so use a role that can insert events, e.g. postgres)
+npm run load:verify
+npm run demo:dry-run
 ```
+The scripts start the API in-process; no running server is needed. `DEMO_MODE` and `npm run load:race` are **not implemented**.
 Details and verification SQL: `docs/LOAD_TEST_PLAN.md`.
 
 ## Troubleshooting
@@ -62,4 +62,3 @@ Details and verification SQL: `docs/LOAD_TEST_PLAN.md`.
 | `too many clients already` | Pool sizes above `max_connections` | Lower `PG_POOL_MAX`; check `SELECT count(*) FROM pg_stat_activity` |
 | `permission denied for table` | Running as the wrong role | Check `current_user`; reconnect as the intended role |
 | Outbox backlog never shrinks | Worker not running or Mongo unreachable | Start worker; check Mongo connection |
-| Race test never shows duplicates in `naive` | Race window too narrow or safety index still present | Raise `DEMO_RACE_DELAY_MS`; run `loadtest/sql/drop_safety_net.sql` |

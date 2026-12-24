@@ -211,3 +211,33 @@ describe('hold expiry', () => {
     assert.deepEqual(errors, ['hold sweeper failed']);
   });
 });
+
+describe('GET /bookings/:id', () => {
+  test('owner reads booking (payment after pay); other customer 403; staff 200; unknown 404; bad id 400; signed out 401', async (t) => {
+    const { call } = await setup(t);
+    const { body } = await call('POST', '/bookings', { user: 3, body: { eventId: 12, seatIds: [5501] } });
+    const path = `/bookings/${body.bookingId}`;
+    const own = await call('GET', path, { user: 3 });
+    assert.equal(own.status, 200);
+    assert.deepEqual([own.body.bookingId, own.body.status, own.body.payment], [body.bookingId, 'pending', null]);
+    assert.deepEqual(own.body.seats.map((s) => s.seatId), [5501]);
+    const forbidden = await call('GET', path, { user: 4 });
+    assert.deepEqual([forbidden.status, forbidden.body.error.code], [403, 'FORBIDDEN']);
+    assert.equal((await call('POST', `${path}/pay`, { user: 3, body: { method: 'card' } })).status, 200);
+    const paid = await call('GET', path, { user: 3 });
+    assert.deepEqual([paid.body.status, paid.body.payment.method, paid.body.payment.status], ['confirmed', 'card', 'succeeded']);
+    assert.equal((await call('GET', '/bookings/999', { user: 3 })).status, 404);
+    assert.equal((await call('GET', '/bookings/x', { user: 3 })).status, 400);
+    assert.equal((await call('GET', path)).status, 401);
+  });
+
+  test('box_office and admin may read any booking', async () => {
+    const db = createFakeDb();
+    const repo = createBookingsRepo(db.pool, { holdMinutes: 10, maxSeats: 6 });
+    const b = await repo.create({ userId: 3, eventId: 12, seatIds: [5501] });
+    for (const role of ['box_office', 'admin']) {
+      assert.equal((await repo.get(b.bookingId, { userId: 99, role })).bookingId, b.bookingId);
+    }
+    await assert.rejects(repo.get(b.bookingId, { userId: 99, role: 'customer' }), (e) => e.code === 'FORBIDDEN');
+  });
+});

@@ -1,0 +1,14 @@
+$ npm run load:L5
+# 2026-12-24T14:12:26Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 load:L5
+npm notice run node scripts/load/l5-deadlock.js
+
+== L5 deliberate deadlock (PASS) ==
+{"deadlockTimeout":"1s","opposite":{"errors":["40P01"],"waiting":2},"ascending":{"errors":[],"waiting":1}}
+  [ok] opposite order: blocked session seen in pg_locks (granted = false): true (expected true)
+  [ok] opposite order: aborted sessions: 1 (expected 1)
+  [ok] opposite order: error code: "40P01" (expected "40P01")
+  [ok] ascending order: second session waited in pg_locks: true (expected true)
+  [ok] ascending order: aborted sessions: 0 (expected 0)
+results appended to scripts/load/out/results.jsonl
+# exit=0

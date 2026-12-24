@@ -95,6 +95,7 @@ SeatRush is a ticketing backend that uses **PostgreSQL** where correctness matte
 - Four modes: `naive`, `index_only`, `locked`, `serializable`.
 - Each run prints success, conflict and error counts plus duplicate-seat count.
 - Disabled unless `DEMO_MODE=true`.
+- **Status: not implemented.** There is no `/demo/bookings` route, no `load:race` script, and `DEMO_MODE` is unused. Safe-path behavior is shown by `load:L1`, `load:L4`, `load:L5` and `load:verify` instead.
 
 **F12. Lab practice datasets.** *As the student, I want the exact lab tables and collections available so that I can answer lab-style questions live.*
 - `lab_practice` schema and database load from a script in under a minute.

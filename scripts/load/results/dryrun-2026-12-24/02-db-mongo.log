@@ -1,0 +1,30 @@
+$ npm run db:mongo
+# 2026-12-24T14:09:16Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 db:mongo
+npm notice run node db/mongo/setup.js
+MongoDB setup complete in 5.4s
+{
+  "seatrush": {
+    "event_catalog": 150,
+    "reviews": 20000,
+    "activity_logs": 500000,
+    "booking_snapshots": 50000,
+    "notifications": 20000
+  },
+  "lab_practice": {
+    "students": 50,
+    "categories": 6,
+    "authors": 10,
+    "books": 30,
+    "members": 20,
+    "posts": 20,
+    "products": 60,
+    "users": 100,
+    "orders": 1000,
+    "reviews": 300,
+    "departments": 8,
+    "projects": 30,
+    "employees": 10000
+  }
+}
+# exit=0
