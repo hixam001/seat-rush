@@ -10,6 +10,7 @@ const { createAuthRouter } = require('./routes/auth');
 const { createEventsRouter } = require('./routes/events');
 const { createSeatsRouter, createBookingsRouter } = require('./routes/bookings');
 const { createReviewsRouter } = require('./routes/reviews');
+const { createDashboardRouter } = require('./routes/dashboard');
 const { notFound, errorHandler } = require('./middleware/errors');
 
 /**
@@ -19,10 +20,11 @@ const { notFound, errorHandler } = require('./middleware/errors');
  * @param {object} [deps.events] events repository (search, findById, availability)
  * @param {object} [deps.bookings] bookings repository (seats, create, cancel, maxSeats)
  * @param {object} [deps.reviews] reviews repository (create, list, findById, remove)
+ * @param {object} [deps.dashboard] dashboard repository (get)
  * @param {number} [deps.bcryptRounds]
  * @param {object} [deps.logger]
  */
-function createApp({ users, tokens, events, bookings, reviews, bcryptRounds, logger } = {}) {
+function createApp({ users, tokens, events, bookings, reviews, dashboard, bcryptRounds, logger } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -52,6 +54,12 @@ function createApp({ users, tokens, events, bookings, reviews, bcryptRounds, log
     app.use('/api/reviews', reviewsRouter);
   }
 
+  if (dashboard) {
+    const dashboardRouter = createDashboardRouter({ dashboard, tokens });
+    app.use('/api/v1/organizer', dashboardRouter);
+    app.use('/api/organizer', dashboardRouter);
+  }
+
   app.use(notFound);
   app.use(errorHandler(logger));
   return app;
@@ -67,6 +75,7 @@ function main() {
   const { createEventsRepo } = require('./repositories/events');
   const { createBookingsRepo } = require('./repositories/bookings');
   const { createReviewsRepo } = require('./repositories/reviews');
+  const { createDashboardRepo } = require('./repositories/dashboard');
   const { startHoldSweeper } = require('./workers/holds');
 
   const pool = createPool(config);
@@ -82,6 +91,7 @@ function main() {
     events: createEventsRepo({ mongoDb, pool }),
     bookings,
     reviews: createReviewsRepo({ mongoDb, pool }),
+    dashboard: createDashboardRepo({ pool, mongoDb, logger: defaultLogger }),
     logger: defaultLogger,
   });
   app.listen(config.PORT, () => defaultLogger.info('SeatRush API listening', { port: config.PORT }));
