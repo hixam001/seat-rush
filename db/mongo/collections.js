@@ -77,6 +77,9 @@ const COLLECTIONS = {
         weights: { title: 10, tags: 5, 'lineup.name': 3, description: 1 },
       },
       { key: { city: 1, category: 1, startsAt: 1 }, name: 'city_category_startsAt' },
+      // GET /events without city: category-only filter and the default browse order.
+      { key: { category: 1, startsAt: 1 }, name: 'category_startsAt' },
+      { key: { startsAt: 1, pgEventId: 1 }, name: 'startsAt_pgEventId' },
     ],
   },
 
