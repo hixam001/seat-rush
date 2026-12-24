@@ -57,3 +57,6 @@ Newest entries last. Items listed here are implemented and take precedence over 
 - [done] Dashboard module (t_936abb87, 2026-12-24)
   - Files: package.json, src/app.js, src/repositories/dashboard.js, src/routes/dashboard.js, tests/dashboard/dashboard.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Outbox worker (t_6e5b508b, 2026-12-24)
+  - Files: package.json, src/workers/outbox-core.js, src/workers/outbox.js, tests/worker/outbox.test.js
+  - Verified by the factory: checks passed and reviewed before merge
