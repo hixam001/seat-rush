@@ -54,3 +54,6 @@ Newest entries last. Items listed here are implemented and take precedence over 
 - [done] Payment processing endpoints (t_f1825731, 2026-12-24)
   - Files: src/bookings/validation.js, src/repositories/bookings.js, src/routes/bookings.js, tests/bookings/fake-pg.js, tests/bookings/payments.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Dashboard module (t_936abb87, 2026-12-24)
+  - Files: package.json, src/app.js, src/repositories/dashboard.js, src/routes/dashboard.js, tests/dashboard/dashboard.test.js
+  - Verified by the factory: checks passed and reviewed before merge
