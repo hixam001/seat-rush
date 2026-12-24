@@ -22,7 +22,8 @@
     "load:prepare": "node loadtest/prepare.js",
     "load:race": "node loadtest/race.js",
     "test:auth": "node --test tests/auth/",
-    "start": "node src/app.js"
+    "start": "node src/app.js",
+    "test:events": "node --test tests/events/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

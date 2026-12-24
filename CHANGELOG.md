@@ -37,3 +37,6 @@ Newest entries last. Items listed here are implemented and take precedence over 
 - [done] MongoDB database layer (t_717c39c5, 2026-12-24)
   - Files: db/mongo/collections.js, db/mongo/lab_practice/01_seed.js, db/mongo/outbox.js, db/mongo/pg-mirror.js, db/mongo/seed.js, db/mongo/setup.js, package.json, tests/db/mongo.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Events search and detail endpoints (t_33afa77f, 2026-12-24)
+  - Files: db/mongo/collections.js, package.json, src/app.js, src/db/mongo.js, src/events/validation.js, src/repositories/events.js, src/routes/events.js, tests/events/events.test.js
+  - Verified by the factory: checks passed and reviewed before merge
