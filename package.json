@@ -23,7 +23,8 @@
     "load:race": "node loadtest/race.js",
     "test:auth": "node --test tests/auth/",
     "start": "node src/app.js",
-    "test:events": "node --test tests/events/"
+    "test:events": "node --test tests/events/",
+    "test:bookings": "node --test tests/bookings/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

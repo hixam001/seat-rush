@@ -8,6 +8,7 @@
 const express = require('express');
 const { createAuthRouter } = require('./routes/auth');
 const { createEventsRouter } = require('./routes/events');
+const { createSeatsRouter, createBookingsRouter } = require('./routes/bookings');
 const { notFound, errorHandler } = require('./middleware/errors');
 
 /**
@@ -15,10 +16,11 @@ const { notFound, errorHandler } = require('./middleware/errors');
  * @param {object} deps.users   users repository (create, findByEmail, findById)
  * @param {object} deps.tokens  token service (sign, verify, revoke)
  * @param {object} [deps.events] events repository (search, findById, availability)
+ * @param {object} [deps.bookings] bookings repository (seats, create, cancel, maxSeats)
  * @param {number} [deps.bcryptRounds]
  * @param {object} [deps.logger]
  */
-function createApp({ users, tokens, events, bcryptRounds, logger } = {}) {
+function createApp({ users, tokens, events, bookings, bcryptRounds, logger } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -26,6 +28,15 @@ function createApp({ users, tokens, events, bcryptRounds, logger } = {}) {
   const auth = createAuthRouter({ users, tokens, bcryptRounds });
   app.use('/api/v1/auth', auth);
   app.use('/api/auth', auth);
+
+  if (bookings) {
+    const seatsRouter = createSeatsRouter({ bookings, tokens });
+    app.use('/api/v1/events/:eventId/seats', seatsRouter);
+    app.use('/api/events/:eventId/seats', seatsRouter);
+    const bookingsRouter = createBookingsRouter({ bookings, tokens });
+    app.use('/api/v1/bookings', bookingsRouter);
+    app.use('/api/bookings', bookingsRouter);
+  }
 
   if (events) {
     const eventsRouter = createEventsRouter({ events });
@@ -46,13 +57,20 @@ function main() {
   const { createTokenService } = require('./auth/tokens');
   const { createMongo } = require('./db/mongo');
   const { createEventsRepo } = require('./repositories/events');
+  const { createBookingsRepo } = require('./repositories/bookings');
+  const { startHoldSweeper } = require('./workers/holds');
 
   const pool = createPool(config);
   pool.on('error', (err) => defaultLogger.error('pg pool error', { err: err.message }));
+  const bookings = createBookingsRepo(pool, {
+    holdMinutes: config.HOLD_MINUTES, maxSeats: config.MAX_SEATS_PER_BOOKING,
+  });
+  startHoldSweeper({ bookings, logger: defaultLogger });
   const app = createApp({
     users: createUsersRepo(pool),
     tokens: createTokenService({ secret: config.JWT_SECRET, expiresIn: config.JWT_EXPIRES_IN }),
     events: createEventsRepo({ mongoDb: createMongo(config).db, pool }),
+    bookings,
     logger: defaultLogger,
   });
   app.listen(config.PORT, () => defaultLogger.info('SeatRush API listening', { port: config.PORT }));
