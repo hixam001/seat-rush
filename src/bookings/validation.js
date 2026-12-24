@@ -72,6 +72,19 @@ function validateBookingId(raw) {
   return intParam(raw, 'bookingId', Number.MAX_SAFE_INTEGER);
 }
 
+const PAYMENT_METHODS = ['card', 'wallet', 'cash'];
+
+/** POST /bookings/:bookingId/pay body: { method } (card | wallet | cash; simulated). */
+function validatePaymentRequest(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('Request body must be a JSON object.');
+  const extra = Object.keys(body).filter((k) => k !== 'method');
+  if (extra.length) throw bad(`Unknown field(s): ${extra.join(', ')}.`);
+  if (typeof body.method !== 'string' || !PAYMENT_METHODS.includes(body.method)) {
+    throw bad(`method must be one of ${PAYMENT_METHODS.join(', ')}.`);
+  }
+  return { method: body.method };
+}
+
 module.exports = {
-  validateSeatQuery, validateBookingRequest, validateBookingId, SEATS_DEFAULT_LIMIT, SEATS_MAX_LIMIT,
+  validateSeatQuery, validateBookingRequest, validateBookingId, validatePaymentRequest, PAYMENT_METHODS, SEATS_DEFAULT_LIMIT, SEATS_MAX_LIMIT,
 };
