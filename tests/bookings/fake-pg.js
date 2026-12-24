@@ -13,13 +13,16 @@ function pgErr(code, message) {
   return Object.assign(new Error(message), { code });
 }
 
-function createFakeDb({ seats = 10, sold = [], eventStatus = 'on_sale', delayMs = 2 } = {}) {
+function createFakeDb({ seats = 10, sold = [], eventStatus = 'on_sale', delayMs = 2, now = '2027-01-10T12:04:10Z' } = {}) {
   const state = {
     events: new Map([[12, eventStatus]]),
     seats: new Map(),
     bookings: new Map(),
     outbox: [],
     nextId: 70001,
+    nextPaymentId: 88001,
+    payments: [],
+    now: new Date(now), // clock used by confirm_booking (holds expire at 12:10)
     sql: [],
     failNext: [], // queue of errors thrown by the next booking function call
     openTx: 0,
@@ -49,6 +52,7 @@ function createFakeDb({ seats = 10, sold = [], eventStatus = 'on_sale', delayMs 
     function end(commit) {
       if (staged && commit) {
         state.seats = staged.seats; state.bookings = staged.bookings; state.outbox.push(...staged.outbox);
+        if (staged.payments) state.payments = staged.payments;
       }
       staged = null;
       state.openTx -= 1;
@@ -88,7 +92,7 @@ function createFakeDb({ seats = 10, sold = [], eventStatus = 'on_sale', delayMs 
         if (sql === 'BEGIN') { state.openTx += 1; return { rows: [] }; }
         if (sql === 'COMMIT') { end(true); return { rows: [] }; }
         if (sql === 'ROLLBACK') { end(false); return { rows: [] }; }
-        if (/book_seats|book_best_available|cancel_booking/.test(sql)) {
+        if (/book_seats|book_best_available|cancel_booking|confirm_booking/.test(sql)) {
           await acquire();
           await sleep();
           if (state.failNext.length) throw state.failNext.shift();
@@ -120,6 +124,27 @@ function createFakeDb({ seats = 10, sold = [], eventStatus = 'on_sale', delayMs 
           sb.status = 'cancelled';
           staged.outbox.push({ aggregate_id: bid, event_type: 'booking.cancelled' });
           return { rows: [{ cancel_booking: bid }] };
+        }
+        if (sql.includes('confirm_booking')) {
+          const [bid, uid, method] = p;
+          if (!['card', 'wallet', 'cash'].includes(method)) throw pgErr('22023', 'VALIDATION_ERROR: Invalid method');
+          const b = view('bookings').get(bid);
+          if (!b) throw pgErr('P0002', `NOT_FOUND: Booking ${bid}`);
+          if (b.user_id !== uid) throw pgErr('42501', 'FORBIDDEN: Not owner');
+          if (b.status === 'expired' || (b.status === 'pending' && state.now > b.expires_at)) {
+            throw pgErr('P0001', 'HOLD_EXPIRED: Hold expired');
+          }
+          if (b.status !== 'pending') throw pgErr('P0001', `INVALID_STATE: ${b.status}`);
+          stage();
+          const sb = staged.bookings.get(bid);
+          for (const s of sb.items) staged.seats.get(s).status = 'sold';
+          const pid = state.nextPaymentId++;
+          staged.payments = [...(staged.payments || state.payments),
+            { payment_id: pid, booking_id: bid, amount: sb.total_amount, method, status: 'succeeded' }];
+          sb.status = 'confirmed';
+          sb.confirmed_at = state.now;
+          staged.outbox.push({ aggregate_id: bid, event_type: 'booking.confirmed' });
+          return { rows: [{ payment_id: String(pid) }] };
         }
         if (sql.startsWith('\n  SELECT booking_id')) {
           const b = view('bookings').get(Number(p[0]));
