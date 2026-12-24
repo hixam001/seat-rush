@@ -11,6 +11,7 @@
   - Implemented L1-L3 differ from the plan's L1-L3 (see results file). No autocannon mix.
   - No `GET /health`. `GET /bookings/:id` now exists (owner / `box_office` / `admin`, else 403), so SRD point 3 "cannot read" is tested in T5. The `load:race` npm script was removed because `loadtest/race.js` never existed.
   - Mongo lab exercise 13.5 (transactions) and Mongo transactions in general need a replica set. The test host runs a standalone `mongod`, and a temporary `mongod --replSet` would not start in the build sandbox (tcmalloc CPU check abort). So 13.5 is still SKIPPED and has to be run on the demo machine.
+  - Fix round t_e673a7e8: the build sandbox has no Postgres/MongoDB at all (`mongod` aborts on the tcmalloc CPU check, and Postgres cannot open TCP sockets). `npm run load:L1`..`L8` and `load:verify` therefore could not be re-run there; they still have to be run by a verifier that has real databases. `lint`, `npm test`, `test:integration` (37/37) and `demo:dry-run` (18/18) passed. The T5 and SRD point 3 rows in the results file now cover the read check.
   - `docs/SETUP.md` names files that do not exist (`01_schema.sql` ...); real files are `db/postgres/{schema,functions,triggers,views,roles,seed}.sql`, applied by `npm run db:setup` / `npm run db:seed`.
 - **Course context:** Advanced Database Management Systems project; must use PostgreSQL + MongoDB; the examiner will ask lab-style queries run directly on the databases; concurrent traffic must be simulated on localhost.
 
