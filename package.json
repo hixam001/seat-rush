@@ -30,7 +30,8 @@
     "test:events": "node --test tests/events/",
     "test:bookings": "node --test tests/bookings/",
     "test:api:reviews": "node --test tests/reviews/",
-    "test:api:dashboard": "node --test tests/dashboard/"
+    "test:api:dashboard": "node --test tests/dashboard/",
+    "test:worker": "node --test tests/worker/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
