@@ -153,6 +153,36 @@ describe('auth endpoints', () => {
   });
 });
 
+describe('auth endpoints when the users repo throws a plain Error', () => {
+  let server;
+  let base;
+  const boom = async () => { throw new Error('connection reset'); };
+  const users = { create: boom, findByEmail: boom, findById: boom };
+  const tokens = createTokenService({ secret: SECRET, expiresIn: '1h' });
+
+  before(async () => {
+    const app = createApp({ users, tokens, bcryptRounds: 4, logger: { error() {} } });
+    server = app.listen(0);
+    await new Promise((r) => server.once('listening', r));
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  after(() => new Promise((r) => server.close(r)));
+
+  test('returns 500 with the contract INTERNAL code', async () => {
+    for (const [path, body] of [
+      ['/api/v1/auth/register', { email: 'x@example.com', password: 'S3cure-pass', fullName: 'X Y', city: 'Lahore' }],
+      ['/api/v1/auth/login', { email: 'x@example.com', password: 'S3cure-pass' }],
+    ]) {
+      const res = await fetch(base + path, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 500, path);
+      const json = await res.json();
+      assert.deepEqual(json, { error: { code: 'INTERNAL', message: 'Internal server error.' } });
+    }
+  });
+});
+
 describe('users repository (mocked pool)', () => {
   test('maps unique violation to EMAIL_TAKEN and uses parameters', async () => {
     const calls = [];

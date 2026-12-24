@@ -21,6 +21,7 @@ const ERROR_CODES = Object.freeze({
   EMAIL_TAKEN: { status: 409, message: 'This email address is already registered.' },
   RETRY_LATER: { status: 503, message: 'Service is temporarily unavailable. Please retry later.' },
   DB_UNAVAILABLE: { status: 503, message: 'A database is temporarily unavailable.' },
+  INTERNAL: { status: 500, message: 'Internal server error.' },
 });
 
 /** True if `code` is a defined SeatRush error code. */

@@ -21,7 +21,7 @@ function errorHandler(logger = defaultLogger) {
         apiErr = new ApiError('VALIDATION_ERROR', 'Request body must be valid JSON.');
       } else {
         logger.error('unhandled error', { path: req.path, err: err && err.message });
-        return res.status(500).json({ error: { code: 'INTERNAL', message: 'Internal server error.' } });
+        apiErr = new ApiError('INTERNAL');
       }
     }
     return res.status(apiErr.status).json(apiErr.toJSON());
