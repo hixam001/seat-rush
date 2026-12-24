@@ -12,11 +12,13 @@
   "scripts": {
     "test": "node --test tests/",
     "test:db": "SEATRUSH_REQUIRE_DB=1 node --test tests/db/",
+    "test:mongo": "SEATRUSH_REQUIRE_DB=1 node --test tests/db/mongo.test.js",
     "lint": "eslint .",
     "dev": "node src/app.js",
     "worker": "node src/workers/outbox.js",
     "db:setup": "bash scripts/db-setup.sh",
     "db:seed": "bash scripts/db-seed.sh",
+    "db:mongo": "node db/mongo/setup.js",
     "load:prepare": "node loadtest/prepare.js",
     "load:race": "node loadtest/race.js",
     "test:auth": "node --test tests/auth/",
