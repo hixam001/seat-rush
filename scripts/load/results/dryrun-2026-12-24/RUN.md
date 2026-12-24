@@ -24,8 +24,10 @@ Environment: `PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun MONGO_URI=mon
 | 23 | `mongod --replSet rs0` (for lab 13.5) | | **failed**: tcmalloc CPU check abort in the sandbox. `lab:verify:mongo` was not run because it writes to `lab_practice` |
 
 Problems found during the run (reported, not hidden):
-- `attempt1-empty-pg-password/`: with `PG_PASSWORD` empty, `load:prepare`, `L1` to `L3` and `load:verify` exit 1 with
-  "PG_PASSWORD is required but missing" (config validation). L4 to L8, the dry run and the lab runs passed. Everything was re-run with a placeholder password, which trust auth ignores.
+- Attempt 1 (logs **not kept**: the move step silently skipped the untracked files and the re-run overwrote them).
+  With `PG_PASSWORD` empty, `load:prepare`, `L1` to `L3` and `load:verify` exited 1 with
+  `Error: Invalid configuration: PG_PASSWORD is required but missing` (src/config/index.js:152). L4 to L8, the dry run
+  and the lab runs exited 0. All of these were re-run with a placeholder password, which trust auth ignores. The logs above are from the re-run.
 - `04-test-noenv.log`, `05-test-integration-noenv.log`: a first run where the environment file failed to load, so
   `PG_DATABASE`/`MONGO_DB` were unset. `test:integration` then used the defaults: PostgreSQL database
   `seatrush`, with self-cleaning fixture rows, idempotent re-application of the db/postgres scripts, and D6 index drops

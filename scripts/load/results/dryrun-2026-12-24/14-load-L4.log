@@ -1,0 +1,19 @@
+$ npm run load:L4
+# 2026-12-24T14:12:24Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 load:L4
+npm notice run node scripts/load/l4-serializable.js
+
+== L4 isolation and retries (PASS) ==
+{"READ COMMITTED":{"total":200,"byStatus":{"201":50,"409":150},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":55.7,"p95":68.5,"p99":69,"durationMs":70,"rps":2856.7,"retries":0,"requestsRetried":0},"SERIALIZABLE":{"total":200,"byStatus":{"201":50,"409":150},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":110.7,"p95":121.8,"p99":122.2,"durationMs":125,"rps":1596.4,"retries":559,"requestsRetried":187}}
+  [ok] READ COMMITTED: successes: 50 (expected 50)
+  [ok] READ COMMITTED: SEAT_UNAVAILABLE + retry-exhausted 503: 150 (expected 150)
+  [ok] READ COMMITTED: unexpected errors: 0 (expected 0)
+  [ok] READ COMMITTED: active seats in PostgreSQL: 50 (expected 50)
+  [ok] READ COMMITTED: duplicate active seats: 0 (expected 0)
+  [ok] SERIALIZABLE: successes: 50 (expected 50)
+  [ok] SERIALIZABLE: SEAT_UNAVAILABLE + retry-exhausted 503: 150 (expected 150)
+  [ok] SERIALIZABLE: unexpected errors: 0 (expected 0)
+  [ok] SERIALIZABLE: active seats in PostgreSQL: 50 (expected 50)
+  [ok] SERIALIZABLE: duplicate active seats: 0 (expected 0)
+results appended to scripts/load/out/results.jsonl
+# exit=0

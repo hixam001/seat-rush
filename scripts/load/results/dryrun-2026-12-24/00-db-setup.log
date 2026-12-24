@@ -1,0 +1,12 @@
+$ npm run db:setup
+# 2026-12-24T14:09:06Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 db:setup
+npm notice run bash scripts/db-setup.sh
+creating database seatrush_dryrun
+applying db/postgres/schema.sql to seatrush_dryrun
+applying db/postgres/functions.sql to seatrush_dryrun
+applying db/postgres/triggers.sql to seatrush_dryrun
+applying db/postgres/views.sql to seatrush_dryrun
+applying db/postgres/roles.sql to seatrush_dryrun
+db:setup done (seatrush_dryrun)
+# exit=0

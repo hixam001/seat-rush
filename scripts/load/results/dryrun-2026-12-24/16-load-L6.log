@@ -1,0 +1,21 @@
+$ npm run load:L6
+# 2026-12-24T14:12:27Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 load:L6
+npm notice run node scripts/load/l6-pool.js
+
+== L6 connection pool sizing (PASS) ==
+{"pool5":{"total":200,"byStatus":{"201":200},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":195.7,"p95":259.3,"p99":264.4,"durationMs":302,"rps":662.8},"pool20":{"total":200,"byStatus":{"201":200},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":123.2,"p95":206.4,"p99":210.4,"durationMs":218,"rps":918},"pool50":{"total":200,"byStatus":{"201":200},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":115.2,"p95":177.9,"p99":181.4,"durationMs":192,"rps":1042}}
+  [ok] pool 5: 201 created: 200 (expected 200)
+  [ok] pool 5: 5xx errors: 0 (expected 0)
+  [ok] pool 5: timeouts / network errors: 0 (expected 0)
+  [ok] pool 5: duplicate active seats: 0 (expected 0)
+  [ok] pool 20: 201 created: 200 (expected 200)
+  [ok] pool 20: 5xx errors: 0 (expected 0)
+  [ok] pool 20: timeouts / network errors: 0 (expected 0)
+  [ok] pool 20: duplicate active seats: 0 (expected 0)
+  [ok] pool 50: 201 created: 200 (expected 200)
+  [ok] pool 50: 5xx errors: 0 (expected 0)
+  [ok] pool 50: timeouts / network errors: 0 (expected 0)
+  [ok] pool 50: duplicate active seats: 0 (expected 0)
+results appended to scripts/load/out/results.jsonl
+# exit=0

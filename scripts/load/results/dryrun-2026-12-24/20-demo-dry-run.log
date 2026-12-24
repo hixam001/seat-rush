@@ -1,0 +1,25 @@
+$ npm run demo:dry-run
+# 2026-12-24T14:12:59Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 demo:dry-run
+npm notice run node scripts/demo-dry-run.js
+SeatRush demo dry run
+  [ok] register customer (HTTP 201)
+  [ok] login (HTTP 200)
+  [ok] search events (MongoDB catalog) (HTTP 200)
+  [ok] event detail (HTTP 200)
+  [ok] seat map (60 seats)
+  [ok] book 2 seats (HTTP 201)
+  [ok] pay -> confirmed (HTTP 200)
+  [ok] second payment rejected (409) (INVALID_STATE)
+  [ok] outbox worker synced snapshot to MongoDB (2 rows drained)
+  [ok] post review (HTTP 201)
+  [ok] organizer dashboard (PostgreSQL + MongoDB) ({"avg":5,"count":1})
+  [ok] 401 when signed out
+  [ok] 403 on another customer's booking
+  [ok] 403 on another organizer's dashboard
+  [ok] 400 on 7 seats
+  [ok] hold then cancel releases the seat (HTTP 200, seat available)
+  [ok] race: 200 clients vs 50 seats (201=50 409=150)
+  [ok] race: SQL verification (active=50 duplicates=0)
+18/18 steps ok
+# exit=0
