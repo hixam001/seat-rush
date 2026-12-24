@@ -53,13 +53,13 @@
 ### Flow E: Error recovery and operations
 - **Outbox stuck:** check `SELECT count(*) FROM outbox WHERE processed_at IS NULL`; restart the worker; it resumes and applies messages idempotently.
 - **MongoDB outage:** Mongo-backed endpoints fail or degrade; bookings continue; the outbox backlog grows and drains after recovery.
-- **PostgreSQL outage:** booking endpoints return `503`; `GET /health` shows `down`.
+- **PostgreSQL outage:** booking endpoints return `503`. (`GET /health` is not implemented.)
 - **Orphan holds:** run `CALL release_expired_holds()` (also run by the sweeper when enabled).
 - **Rebuild:** `npm run db:setup && npm run db:seed` recreates both databases.
 
 ### Flow F: Concurrency demo (operator)
-1. Start the API with `DEMO_MODE=true`. 2. `npm run load:prepare` creates a 50-seat event and 200 test users with tokens. 3. `npm run load:race -- --mode=naive`, then `index_only`, `locked`, `serializable`. 4. Run the verification SQL in `psql`. 5. Reset with `load:prepare`.
-**Error states:** `DEMO_MODE` off returns `404` from `/demo/bookings`; connection pool exhaustion shows as slow requests or `503`.
+**Not implemented as designed.** `DEMO_MODE`, `POST /demo/bookings` and `npm run load:race` do not exist (`DEMO_MODE` in `.env.example` is parsed but unused). The implemented path is: 1. `npm run load:prepare`. 2. `npm run load:L1` (concurrent bookings through the real `POST /bookings`), `npm run load:L4` (serializable retries), `npm run load:L5` (deadlock). 3. `npm run load:verify` runs the verification SQL. 4. Reset with `load:prepare`.
+**Error states:** connection pool exhaustion shows as slow requests or `503`.
 
 ## 3. Navigation map
 ```
@@ -76,10 +76,10 @@
 │     ├─ pay [POST]       (owner)
 │     └─ cancel [POST]    (owner)
 ├─ organizer/events/{id}/dashboard   (organizer owner / admin)
-├─ demo/bookings [POST]   (DEMO_MODE only)
-└─ health                 (public)
+├─ demo/bookings [POST]   (not implemented)
+└─ health                 (not implemented)
 
-Command line: db:setup → db:seed → start → worker → load:prepare → load:race / load:throughput / load:mongo
+Command line: db:setup → db:seed → start → worker → load:prepare → load:L1 … load:L8 → load:verify (load:race, load:throughput and load:mongo are not implemented)
 Cross-links: event → seats → booking → pay → review; booking → outbox → Mongo snapshot → dashboard
 ```
 
@@ -97,8 +97,8 @@ Cross-links: event → seats → booking → pay → review; booking → outbox 
 | `GET /bookings/{id}` | owner, staff | View | → pay / cancel | 200 / 403 / 404 |
 | `POST /events/{id}/reviews` | auth | Review | → dashboard | 201 / 403 / 409 |
 | `GET /organizer/events/{id}/dashboard` | organizer, admin | Sales + ratings | none | full / partial / 403 / 503 |
-| `POST /demo/bookings` | DEMO_MODE | Strategy demo | → verification SQL | 201 / 409 / 500 / 503 / 404 |
-| `GET /health` | public | Liveness | none | ok / degraded / 503 |
+| `POST /demo/bookings` | — | Not implemented | — | — |
+| `GET /health` | — | Not implemented | — | — |
 | `psql`, `mongosh` | DB roles | Lab queries, checks | n/a | n/a |
 
 ## 5. Decision points
@@ -116,4 +116,4 @@ Cross-links: event → seats → booking → pay → review; booking → outbox 
 - IF all seats of an event are `sold` THEN trigger sets event `sold_out`.
 - IF MongoDB unavailable on dashboard THEN return partial data with `sources.mongo = "unavailable"`.
 - IF outbox message already applied (same `outboxId` in timeline) THEN skip it.
-- IF `DEMO_MODE` is not `true` THEN `/demo/bookings` returns `404`.
+- `/demo/bookings` is not implemented, so it always returns `404` whatever `DEMO_MODE` is.

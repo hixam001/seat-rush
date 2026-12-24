@@ -33,7 +33,7 @@
 **Status:** Accepted · **Context:** Buyers need time to pay without losing seats. **Decision:** `held` status with `held_until` (default 10 minutes); expiry uses database time. **Consequences:** Needs a sweeper (P1) and handling of `HOLD_EXPIRED`.
 
 ## ADR-011: Demo modes behind a flag
-**Status:** Accepted · **Context:** The showcase needs unsafe code paths. **Decision:** `POST /demo/bookings` exists only when `DEMO_MODE=true`; the `naive` mode also needs the unique index dropped by a script. **Consequences:** Unsafe code cannot run in a normal start.
+**Status:** Accepted · **Context:** The showcase needs unsafe code paths. **Decision:** `POST /demo/bookings` exists only when `DEMO_MODE=true`; the `naive` mode also needs the unique index dropped by a script. **Consequences:** Unsafe code cannot run in a normal start. **Implementation status:** not implemented; `POST /demo/bookings` does not exist and `DEMO_MODE` is unused.
 
 ## Open decisions
 | ID | Question | Default until decided |

@@ -8,17 +8,18 @@
 - **Gaps:**
   - Demo modes (`DEMO_MODE`, `naive`, `index_only`, `serializable` switch), `POST /demo/bookings`, `npm run load:race` and `loadtest/` do not exist, so the naive oversell demo cannot be shown. L4 runs SERIALIZABLE directly in SQL. Implemented L1-L3 differ from the plan's L1-L3. No `GET /health`.
   - Mongo lab exercise 13.5 (transactions) needs a replica set. The host `mongod` is standalone and `mongod --replSet` aborts in the build sandbox (tcmalloc CPU check). `lab:verify:mongo` was not run in t_fbbe1344 because it always writes to the `lab_practice` database and the run was limited to `seatrush_dryrun`. Owner accepted the 13.5 skip; run it on the demo machine.
-  - Other docs still describe `DEMO_MODE`, `/demo/bookings`, `/health`, `load:race` or `0N_*.sql` names: `docs/05_APP_FLOW.md`, `docs/02_API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/06_PRD.md`, `docs/DECISIONS.md`, `docs/SECURITY.md`. They were outside the ticket's touches list.
+  - Docs sync done (t_f1744985): `docs/05_APP_FLOW.md`, `docs/02_API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/06_PRD.md`, `docs/DECISIONS.md` and `docs/SECURITY.md` now mark `DEMO_MODE`, `/demo/bookings`, `/health` and `load:race` as not implemented, and `docs/ARCHITECTURE.md` lists the real `db/postgres/{schema,functions,triggers,views,roles,seed}.sql` files.
+- **Writes outside `seatrush_dryrun` (disclosed, accepted by the owner):** the 2026-12-24 dry run (t_fbbe1344) wrote to two other databases. (1) PostgreSQL `seatrush`: `04-test-noenv.log` and `05-test-integration-noenv.log` ran with `PG_DATABASE` unset, so `test:integration` used the default database `seatrush` (self-cleaning fixture rows, idempotent re-run of the db/postgres scripts, D6 index drops inside a rolled-back transaction). (2) MongoDB `lab_practice`: `01-db-seed.log` / `02-db-mongo.log` ran `db/mongo/setup.js`, which also seeds `MONGO_LAB_DB` (default `lab_practice`, dropped and recreated). No database command was run in t_f1744985; the recorded dry run stands as evidence. Details: `scripts/load/results/dryrun-2026-12-24/RUN.md`.
 - **Course context:** Advanced Database Management Systems project; must use PostgreSQL + MongoDB; the examiner will ask lab-style queries run directly on the databases; concurrent traffic must be simulated on localhost.
 
 ## 2. Next steps (in order)
-1. **Docs sync (remaining):** mark `DEMO_MODE` / `/demo/bookings` / `/health` / `load:race` as not built in the docs listed under Gaps (or build them, step 2).
+1. **Docs sync:** done. If you build step 2, update the "not implemented" notes in the docs listed under Gaps.
 2. **Optional demo modes:** `DEMO_MODE` + `naive` / `index_only` / `serializable` booking paths and `loadtest/race.js`, if the naive oversell must be shown live.
 3. **Replica set rehearsal:** start `mongod --replSet rs0`, re-run `npm run lab:verify:mongo` so exercise 13.5 runs.
 4. **Operator rehearsal:** run `npm run demo:dry-run`, then the lab query bank (`npm run lab:verify:postgres`, `lab:verify:mongo`) on the demo machine.
 
 ## 3. Decisions already made
-Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, transactional outbox, logic in PL/pgSQL, partition `audit_log` (not `bookings`), separate `lab_practice`, no UI, holds with expiry, demo modes behind `DEMO_MODE`. Rationale: `docs/DECISIONS.md`.
+Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, transactional outbox, logic in PL/pgSQL, partition `audit_log` (not `bookings`), separate `lab_practice`, no UI, holds with expiry, demo modes behind `DEMO_MODE` (decided but not implemented). Rationale: `docs/DECISIONS.md`.
 
 ## 4. Open questions ([DECIDE])
 | Question | Default until answered |

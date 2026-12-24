@@ -117,15 +117,15 @@ If MongoDB is unreachable: `200` with `"ratings": null`, `"recentReviews": []`, 
 
 Errors: `401` · `403` not the owner · `404`
 
-## `POST /demo/bookings` *(only when `DEMO_MODE=true`, otherwise `404`)*
-Runs a booking through a chosen concurrency strategy for the load-test demo. Never enabled in a normal run.
+## `POST /demo/bookings` *(not implemented)*
+Not implemented: there is no such route and `DEMO_MODE` is unused, so it returns `404`. Original design, kept for reference: runs a booking through a chosen concurrency strategy for the load-test demo. Never enabled in a normal run.
 
 Request: `{ "eventId": 9001, "quantity": 1, "mode": "naive" }` — `mode`: `naive` | `index_only` | `locked` | `serializable`
 
 Success `201`: same shape as `POST /bookings`. Errors: `409` `SEAT_UNAVAILABLE` · `500` expected for `naive`/`index_only` under contention (that is the demo) · `503` `RETRY_LATER` for `serializable` after retries are exhausted.
 
-## `GET /health` *(public)*
-`200`: `{ "status": "ok", "postgres": "ok", "mongo": "ok" }` (each may be `"down"`; overall `503` if PostgreSQL is down).
+## `GET /health` *(not implemented)*
+Not implemented: there is no such route. Original design, kept for reference: `200`: `{ "status": "ok", "postgres": "ok", "mongo": "ok" }` (each may be `"down"`; overall `503` if PostgreSQL is down).
 
 ---
 
