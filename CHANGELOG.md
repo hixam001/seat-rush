@@ -17,6 +17,13 @@ All notable changes to SeatRush are recorded here. Format follows [Keep a Change
 ### Tested
 - Full test plan, load plan and SRD acceptance check run on 2026-12-24; results in
   `scripts/load/results/FINAL-2026-12-24.md` (all pass; gaps listed there and in `HANDOFF.md`).
+- Re-run on 2026-12-24 (t_fbbe1344) against `seatrush_dryrun`: lint, `npm test` (160 pass, 12 skipped),
+  `test:integration` (37/37), `load:L1`..`L8`, `load:verify` (36/36), `demo:dry-run` (18/18),
+  `lab:verify:postgres` (13/13). Raw output in `scripts/load/results/dryrun-2026-12-24/`.
+
+### Changed
+- `docs/04_TEST_PLAN.md` and `docs/LOAD_TEST_PLAN.md` record the real results; `docs/SETUP.md` uses the real
+  scripts (`db:setup`, `db:seed`, `load:L1`..`L8`) and marks `DEMO_MODE`, `/health` and `load:race` as not implemented
 
 ### Not implemented
 - Demo modes (`DEMO_MODE` booking paths, `naive` / `index_only` / `serializable` switch) and `npm run load:race`

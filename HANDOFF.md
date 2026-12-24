@@ -4,19 +4,15 @@
 
 ## 1. Where things stand
 - **Done and merged to `dev`:** PostgreSQL and MongoDB layers, auth, events, bookings, payments, reviews, organizer dashboard, outbox worker, `lab_practice` labs 1-13, load scripts L1-L8 + `load:verify`, integration tests, demo dry run. List: `CHANGELOG.md` (Factory log).
-- **Tested (2026-12-24, real local databases):** T1-T10, D1-D7, L1-L8, verify, SRD acceptance check, dry run 18/18. Results with numbers: `scripts/load/results/FINAL-2026-12-24.md`.
-- **Gaps found by the run:**
-  - `docs/04_TEST_PLAN.md` Result column and the `docs/LOAD_TEST_PLAN.md` results log still say "Not run" (the test ticket could not edit `docs/`); copy them from the results file.
-  - Demo modes (`DEMO_MODE`, `naive`, `index_only`, `serializable` switch), `npm run load:race` and `loadtest/` do not exist, so the naive oversell demo cannot be shown. L4 runs SERIALIZABLE directly in SQL.
-  - Implemented L1-L3 differ from the plan's L1-L3 (see results file). No autocannon mix.
-  - No `GET /health`. `GET /bookings/:id` now exists (owner / `box_office` / `admin`, else 403), so SRD point 3 "cannot read" is tested in T5. The `load:race` npm script was removed because `loadtest/race.js` never existed.
-  - Mongo lab exercise 13.5 (transactions) and Mongo transactions in general need a replica set. The test host runs a standalone `mongod`, and a temporary `mongod --replSet` would not start in the build sandbox (tcmalloc CPU check abort). So 13.5 is still SKIPPED and has to be run on the demo machine.
-  - Fix round t_e673a7e8: the build sandbox has no Postgres/MongoDB at all (`mongod` aborts on the tcmalloc CPU check, and Postgres cannot open TCP sockets). `npm run load:L1`..`L8` and `load:verify` therefore could not be re-run there; they still have to be run by a verifier that has real databases. `lint`, `npm test`, `test:integration` (37/37) and `demo:dry-run` (18/18) passed. The T5 and SRD point 3 rows in the results file now cover the read check.
-  - `docs/SETUP.md` names files that do not exist (`01_schema.sql` ...); real files are `db/postgres/{schema,functions,triggers,views,roles,seed}.sql`, applied by `npm run db:setup` / `npm run db:seed`.
+- **Tested (2026-12-24, real local databases):** T1-T10, D1-D7, L1-L8, verify, SRD acceptance check, dry run 18/18. Latest run (ticket t_fbbe1344, PostgreSQL and MongoDB database `seatrush_dryrun`): raw output per command in `scripts/load/results/dryrun-2026-12-24/` (summary `RUN.md`). Results are now recorded in `docs/04_TEST_PLAN.md` and `docs/LOAD_TEST_PLAN.md`; `docs/SETUP.md` matches the real scripts.
+- **Gaps:**
+  - Demo modes (`DEMO_MODE`, `naive`, `index_only`, `serializable` switch), `POST /demo/bookings`, `npm run load:race` and `loadtest/` do not exist, so the naive oversell demo cannot be shown. L4 runs SERIALIZABLE directly in SQL. Implemented L1-L3 differ from the plan's L1-L3. No `GET /health`.
+  - Mongo lab exercise 13.5 (transactions) needs a replica set. The host `mongod` is standalone and `mongod --replSet` aborts in the build sandbox (tcmalloc CPU check). `lab:verify:mongo` was not run in t_fbbe1344 because it always writes to the `lab_practice` database and the run was limited to `seatrush_dryrun`. Owner accepted the 13.5 skip; run it on the demo machine.
+  - Other docs still describe `DEMO_MODE`, `/demo/bookings`, `/health`, `load:race` or `0N_*.sql` names: `docs/05_APP_FLOW.md`, `docs/02_API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/06_PRD.md`, `docs/DECISIONS.md`, `docs/SECURITY.md`. They were outside the ticket's touches list.
 - **Course context:** Advanced Database Management Systems project; must use PostgreSQL + MongoDB; the examiner will ask lab-style queries run directly on the databases; concurrent traffic must be simulated on localhost.
 
 ## 2. Next steps (in order)
-1. **Docs sync** (`docs/` only): fill the Result column of `04_TEST_PLAN.md` and the results log of `LOAD_TEST_PLAN.md` from `scripts/load/results/FINAL-2026-12-24.md`; fix the file names in `SETUP.md`; mark demo modes / `load:race` / `/health` as not built (or build them, step 2).
+1. **Docs sync (remaining):** mark `DEMO_MODE` / `/demo/bookings` / `/health` / `load:race` as not built in the docs listed under Gaps (or build them, step 2).
 2. **Optional demo modes:** `DEMO_MODE` + `naive` / `index_only` / `serializable` booking paths and `loadtest/race.js`, if the naive oversell must be shown live.
 3. **Replica set rehearsal:** start `mongod --replSet rs0`, re-run `npm run lab:verify:mongo` so exercise 13.5 runs.
 4. **Operator rehearsal:** run `npm run demo:dry-run`, then the lab query bank (`npm run lab:verify:postgres`, `lab:verify:mongo`) on the demo machine.
