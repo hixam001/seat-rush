@@ -25,6 +25,7 @@ const CONTRACT = {
   EMAIL_TAKEN: 409,
   RETRY_LATER: 503,
   DB_UNAVAILABLE: 503,
+  INTERNAL: 500,
 };
 
 test('every contract error code is defined with the right status', () => {

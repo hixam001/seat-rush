@@ -29,3 +29,6 @@ Newest entries last. Items listed here are implemented and take precedence over 
 - [done] PostgreSQL database layer (t_a751847e, 2026-12-23)
   - Files: db/postgres/functions.sql, db/postgres/roles.sql, db/postgres/schema.sql, db/postgres/seed.sql, db/postgres/triggers.sql, db/postgres/views.sql, package.json, tests/db/postgres.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Authentication endpoints (t_f4c9d750, 2026-12-24)
+  - Files: docs/02_API_CONTRACT.md, package-lock.json, package.json, src/app.js, src/auth/tokens.js, src/auth/validation.js, src/db/postgres.js, src/errors/codes.js, src/middleware/auth.js, src/middleware/errors.js, src/repositories/users.js, src/routes/auth.js, tests/auth/auth.test.js, tests/unit/errors.test.js
+  - Verified by the factory: checks passed and reviewed before merge
