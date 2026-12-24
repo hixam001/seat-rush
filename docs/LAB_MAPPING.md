@@ -1,6 +1,6 @@
 # Lab Mapping: SeatRush
 
-> Status: Draft v0.1. Maps each of the 13 course labs to the project and to practice datasets. The lab manuals are written for **Oracle**; the project runs **PostgreSQL**, so each SQL lab needs a translated, tested version (`db/postgres/lab_practice/`). Query files are planned, not yet written.
+> Status: v0.2. Maps each of the 13 course labs to the project and to practice datasets. The lab manuals are written for **Oracle**; the project runs **PostgreSQL**, so each SQL lab has a translated, tested version in `db/postgres/lab_practice/`. Query files for PostgreSQL Labs 1-13 and MongoDB Labs 7-13 are written and checked by `npm run lab:verify:postgres` and `npm run lab:verify:mongo`.
 
 ## Lab to project map
 | Lab | Topic (as in the manual) | Project feature | Practice dataset (`lab_practice`) |
@@ -60,7 +60,39 @@
 | `NVL(a,b)` | `COALESCE(a,b)` |
 | `||` concatenation | Same |
 
-## Practice file plan
-- `db/postgres/lab_practice/01_setup.sql` creates the schema and lab tables with seed data; `02_labN_*.sql` per lab with solved exercises.
-- `db/mongo/lab_practice/01_seed.js` loads the lab collections; `02_labN_*.js` per lab with solved exercises.
-- Each solved exercise lists the original manual wording, the query, and one line on what to say when asked.
+## Oracle to PostgreSQL translations used in the solved files
+| Oracle (manual) | PostgreSQL (as written) | File |
+|---|---|---|
+| `NUMBER`, `VARCHAR2`, sequences | `INTEGER`/`NUMERIC`, `VARCHAR`, `GENERATED ... AS IDENTITY` | `01_setup.sql` |
+| Outer join `(+)` | `LEFT JOIN` | `02_lab01_views.sql` |
+| `START WITH ... CONNECT BY PRIOR` | `WITH RECURSIVE` | `02_lab01_views.sql`, `02_lab09_modeling.sql` |
+| `NVL(a,b)` | `COALESCE(a,b)` | `02_lab01_views.sql`, `02_lab02_triggers.sql` |
+| `USER_VIEWS`, `USER_MVIEWS` | `information_schema.views`, `pg_matviews` | `02_lab01_views.sql` |
+| Materialized view refresh options | `CREATE MATERIALIZED VIEW` + `REFRESH MATERIALIZED VIEW` | `02_lab01_views.sql`, `02_lab04_optimization.sql` |
+| Row trigger body, `:NEW`/`:OLD` | Trigger function (`RETURNS trigger`) + `CREATE TRIGGER ... EXECUTE FUNCTION`, `NEW`/`OLD` | `02_lab02_triggers.sql` |
+| `RAISE_APPLICATION_ERROR` | `RAISE EXCEPTION ... USING ERRCODE` | `02_lab02_triggers.sql` |
+| `USER_TRIGGERS`, `ALTER TRIGGER ... DISABLE` | `information_schema.triggers`, `ALTER TABLE ... DISABLE/ENABLE TRIGGER` | `02_lab02_triggers.sql` |
+| `SET AUTOTRACE ON EXPLAIN` | `EXPLAIN (ANALYZE, BUFFERS)` | `02_lab03_indexing.sql`, `02_lab04_optimization.sql` |
+| Function-based index | Expression index `ON t (LOWER(col))` | `02_lab03_indexing.sql` |
+| Bitmap index on low-cardinality column | B-tree / partial index (`... WHERE status = 'on_leave'`); bitmap scans appear in plans | `02_lab03_indexing.sql` |
+| `USER_INDEXES`, `V$OBJECT_USAGE` | `pg_indexes`, `pg_stat_user_indexes`, `pg_relation_size` | `02_lab03_indexing.sql` |
+| `ALTER INDEX ... REBUILD` | `REINDEX INDEX` | `02_lab03_indexing.sql` |
+| `EXPLAIN PLAN` / `DBMS_XPLAN` | `EXPLAIN [ANALYZE]` | `02_lab04_optimization.sql` |
+| Optimizer hints `/*+ ... */` | `SET LOCAL enable_seqscan / enable_* = off` (demo only) | `02_lab04_optimization.sql` |
+| `PARTITION BY RANGE ... VALUES LESS THAN` | `PARTITION BY RANGE`, children `FOR VALUES FROM ... TO ...` | `02_lab04_optimization.sql` |
+| `ROWNUM <= n` | `LIMIT n` | `02_lab04_optimization.sql`, `02_lab08_crud.sql`, `02_lab10_aggregation.sql`, `02_lab13_ecommerce.sql` |
+| Anonymous PL/SQL block | `DO $$ ... $$` | `02_lab05_procedures.sql` |
+| `IN OUT` parameter | `INOUT` parameter | `02_lab05_procedures.sql` |
+| `DBMS_OUTPUT.PUT_LINE` | `RAISE NOTICE` | `02_lab01`, `02_lab02`, `02_lab03`, `02_lab05`, `02_lab06`, `02_lab13` |
+| `SELECT ... INTO` + `NO_DATA_FOUND` | `SELECT ... INTO STRICT` + `EXCEPTION WHEN no_data_found` | `02_lab05_procedures.sql` |
+| `USER_PROCEDURES`, `USER_SOURCE` | `pg_proc`, `pg_get_functiondef` | `02_lab05_procedures.sql` |
+| `CREATE USER x IDENTIFIED BY p`, `GRANT CREATE SESSION` | `CREATE ROLE x LOGIN PASSWORD 'p'` | `02_lab06_security.sql` |
+| `ALTER USER ... ACCOUNT LOCK`, `DBA_USERS` | `ALTER ROLE ... NOLOGIN`, `pg_roles` | `02_lab06_security.sql` |
+| `ALTER TABLE ... DISABLE / ENABLE CONSTRAINT` | `ADD CONSTRAINT ... NOT VALID`, then `VALIDATE CONSTRAINT` | `02_lab06_security.sql` |
+
+## Practice files
+- PostgreSQL (`db/postgres/lab_practice/`): `01_setup.sql` creates the schema, lab tables and seed data; solved labs are `02_lab01_views.sql`, `02_lab02_triggers.sql`, `02_lab03_indexing.sql`, `02_lab04_optimization.sql`, `02_lab05_procedures.sql`, `02_lab06_security.sql`, `02_lab07_intro.sql`, `02_lab08_crud.sql`, `02_lab09_modeling.sql`, `02_lab10_aggregation.sql`, `02_lab11_indexing.sql`, `02_lab12_driver.sql`, `02_lab13_ecommerce.sql`.
+- MongoDB (`db/mongo/lab_practice/`): `01_seed.mongosh.js` (mongosh, `npm run lab:seed:mongo`) loads the lab collections the solved files expect; `01_seed.js` is the Node seeder used by `npm run db:mongo` (`db/mongo/setup.js`) and writes a different dataset to the same database, so re-run `npm run lab:seed:mongo` before `npm run lab:verify:mongo`; solved labs are `02_lab07_intro.js`, `02_lab08_crud.js`, `02_lab09_modeling.js`, `02_lab10_aggregation.js`, `02_lab11_indexing.js`, `02_lab12_node_driver.js` (run with `node`), `02_lab13_ecommerce.js`.
+- Each solved exercise has a `Manual:` line (the lab task), the query, and an `Explain:` line (what to say when asked).
+- Exercise 13.5 (transaction) needs a replica set; on a standalone server it prints a skip note. Run it against Atlas or a single-node replica set (`mongod --replSet rs0` + `rs.initiate()`).
+- Commands: `npm run lab:seed:postgres`, `npm run lab:seed:mongo`, `npm run lab:verify:postgres`, `npm run lab:verify:mongo`.
