@@ -139,11 +139,15 @@ CREATE TABLE IF NOT EXISTS outbox (
   outbox_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   aggregate_type TEXT NOT NULL CHECK (length(trim(aggregate_type)) > 0),
   aggregate_id BIGINT NOT NULL,
-  event_type TEXT NOT NULL CHECK (event_type IN ('booking.held', 'booking.confirmed', 'booking.cancelled', 'booking.expired')),
+  event_type TEXT NOT NULL CONSTRAINT outbox_event_type_check CHECK (event_type IN ('booking.held', 'booking.confirmed', 'booking.cancelled', 'booking.expired', 'review.created')),
   payload JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   processed_at TIMESTAMPTZ
 );
+-- Existing databases: widen the event_type check to include review.created.
+ALTER TABLE outbox DROP CONSTRAINT IF EXISTS outbox_event_type_check;
+ALTER TABLE outbox ADD CONSTRAINT outbox_event_type_check
+  CHECK (event_type IN ('booking.held', 'booking.confirmed', 'booking.cancelled', 'booking.expired', 'review.created'));
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_active_seat ON booking_items (event_id, seat_id) WHERE is_active;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower ON users (LOWER(email));

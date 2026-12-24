@@ -28,7 +28,8 @@
     "test:auth": "node --test tests/auth/",
     "start": "node src/app.js",
     "test:events": "node --test tests/events/",
-    "test:bookings": "node --test tests/bookings/"
+    "test:bookings": "node --test tests/bookings/",
+    "test:api:reviews": "node --test tests/reviews/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
