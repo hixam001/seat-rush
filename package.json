@@ -30,7 +30,6 @@
     "load:L7": "node scripts/load/l7-mongo-indexes.js",
     "load:L8": "node scripts/load/l8-consistency.js",
     "load:verify": "node scripts/load/verify.js",
-    "load:race": "node loadtest/race.js",
     "lab:seed:postgres": "bash scripts/lab-postgres.sh seed",
     "lab:seed:mongo": "bash scripts/lab-mongo.sh seed",
     "lab:verify:postgres": "bash scripts/lab-postgres.sh verify",

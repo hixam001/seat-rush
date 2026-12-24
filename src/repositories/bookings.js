@@ -57,6 +57,12 @@ const BOOKING_SQL = `
   SELECT booking_id, user_id, event_id, status, total_amount, created_at, expires_at, confirmed_at
   FROM bookings WHERE booking_id = $1`;
 
+const PAYMENT_SQL = `
+  SELECT payment_id, amount, method, status, created_at
+  FROM payments WHERE booking_id = $1 ORDER BY payment_id DESC LIMIT 1`;
+
+const STAFF_ROLES = new Set(['box_office', 'admin']);
+
 const ITEMS_SQL = `
   SELECT bi.seat_id, s.section, s.row_label, s.seat_number, bi.price
   FROM booking_items bi JOIN seats s ON s.seat_id = bi.seat_id
@@ -153,6 +159,31 @@ function createBookingsRepo(pool, { holdMinutes = 10, maxSeats = 6 } = {}) {
         const b = await loadBooking(client, bookingId);
         return { bookingId, status: b.status, paymentId: Number(rows[0].payment_id), confirmedAt: b.confirmedAt };
       });
+    },
+
+    /**
+     * GET /bookings/:id — owner, box_office or admin only. Unknown id is
+     * NOT_FOUND; another customer's booking is FORBIDDEN.
+     */
+    async get(bookingId, { userId, role }) {
+      try {
+        const b = await loadBooking(pool, bookingId);
+        if (!b) throw new ApiError('NOT_FOUND', 'Booking not found.');
+        if (Number(b.userId) !== Number(userId) && !STAFF_ROLES.has(role)) throw new ApiError('FORBIDDEN');
+        const { rows } = await pool.query(PAYMENT_SQL, [bookingId]);
+        const p = rows[0];
+        const payment = p ? {
+          paymentId: Number(p.payment_id), amount: toNum(p.amount), method: p.method,
+          status: p.status, createdAt: toIso(p.created_at),
+        } : null;
+        return {
+          bookingId: b.bookingId, status: b.status, eventId: b.eventId, seats: b.seats,
+          totalAmount: b.totalAmount, expiresAt: b.expiresAt, payment,
+          createdAt: b.createdAt, confirmedAt: b.confirmedAt,
+        };
+      } catch (err) {
+        throw mapBookingError(err);
+      }
     },
 
     /** Expire pending bookings past expires_at and free stale holds. Returns bookings expired. */

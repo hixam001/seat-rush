@@ -9,8 +9,8 @@
   - `docs/04_TEST_PLAN.md` Result column and the `docs/LOAD_TEST_PLAN.md` results log still say "Not run" (the test ticket could not edit `docs/`); copy them from the results file.
   - Demo modes (`DEMO_MODE`, `naive`, `index_only`, `serializable` switch), `npm run load:race` and `loadtest/` do not exist, so the naive oversell demo cannot be shown. L4 runs SERIALIZABLE directly in SQL.
   - Implemented L1-L3 differ from the plan's L1-L3 (see results file). No autocannon mix.
-  - No `GET /health`, no `GET /bookings/:id` (SRD point 3 "cannot read" is untestable; cancel/pay are 403).
-  - Mongo lab exercise 13.5 (transactions) and Mongo transactions in general need a replica set; the test host ran a standalone `mongod`.
+  - No `GET /health`. `GET /bookings/:id` now exists (owner / `box_office` / `admin`, else 403), so SRD point 3 "cannot read" is tested in T5. The `load:race` npm script was removed because `loadtest/race.js` never existed.
+  - Mongo lab exercise 13.5 (transactions) and Mongo transactions in general need a replica set. The test host runs a standalone `mongod`, and a temporary `mongod --replSet` would not start in the build sandbox (tcmalloc CPU check abort). So 13.5 is still SKIPPED and has to be run on the demo machine.
   - `docs/SETUP.md` names files that do not exist (`01_schema.sql` ...); real files are `db/postgres/{schema,functions,triggers,views,roles,seed}.sql`, applied by `npm run db:setup` / `npm run db:seed`.
 - **Course context:** Advanced Database Management Systems project; must use PostgreSQL + MongoDB; the examiner will ask lab-style queries run directly on the databases; concurrent traffic must be simulated on localhost.
 
@@ -36,6 +36,8 @@ Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, tra
 
 ## 5. Gotchas
 - MongoDB transactions need a replica set; standalone `mongod` fails.
+- Set `MONGO_DB` (for example `seatrush`) for `load:prepare` through `load:verify`. If it is unset, `load:L8` drains the outbox into a throwaway database that is then dropped, and `load:verify` fails on the "Mongo snapshots = PG bookings" checks.
+- Run `npm run test:integration` with `MONGO_DB` **unset** (throwaway Mongo database). When it points at a long-lived database that holds snapshots from an earlier PostgreSQL reset, T9 counts stale timeline entries and fails.
 - The `naive` demo needs the unique index dropped (`loadtest/sql/drop_safety_net.sql`) and a short artificial delay; restore it afterwards.
 - Use database time (`now()`) for hold expiry, not application time.
 - Oracle features with no PostgreSQL equivalent: bitmap indexes, `AUTOTRACE`, optimizer hints, automatic materialized view refresh.

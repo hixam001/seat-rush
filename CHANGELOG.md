@@ -8,14 +8,20 @@ All notable changes to SeatRush are recorded here. Format follows [Keep a Change
 - API: auth, events, bookings, payments, reviews, organizer dashboard; outbox worker (`npm run worker`)
 - Load scripts L1-L8 and `load:verify` (`scripts/load/`); `lab_practice` datasets with solved lab queries
 - `npm run test:integration` (T1-T10, D1-D7 against real databases), `npm run demo:dry-run`, `npm run db:setup` / `db:seed`
+- `GET /bookings/:id` (owner, `box_office`, `admin`; another customer gets `403 FORBIDDEN`), covered in
+  `tests/bookings/bookings.test.js` and T5 of `tests/integration/api.test.js` (SRD point 3 "cannot read")
+
+### Removed
+- `load:race` npm script (pointed at the missing `loadtest/race.js`)
 
 ### Tested
 - Full test plan, load plan and SRD acceptance check run on 2026-12-24; results in
   `scripts/load/results/FINAL-2026-12-24.md` (all pass; gaps listed there and in `HANDOFF.md`).
 
 ### Not implemented
-- Demo modes (`DEMO_MODE`, `naive` / `index_only` / `serializable` switch) and `npm run load:race`
-- `GET /health` and `GET /bookings/:id`
+- Demo modes (`DEMO_MODE` booking paths, `naive` / `index_only` / `serializable` switch) and `npm run load:race`
+  (`DEMO_MODE` is only parsed by `src/config`; no route uses it)
+- `GET /health`
 
 ## [0.1.0] - 2026-12-21
 ### Added

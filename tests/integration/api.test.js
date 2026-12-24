@@ -95,7 +95,7 @@ describe('integration: critical tests T1-T10', () => {
     assert.equal((await s.http('GET', '/organizer/events/1/dashboard')).status, 401);
   });
 
-  it("T5: customer B pays or cancels customer A's booking -> 403", async () => {
+  it("T5: customer B reads, pays or cancels customer A's booking -> 403", async () => {
     const ev = await s.event({ seats: 2 });
     const [a, b] = [await s.user(), await s.user()];
     const book = await s.http('POST', '/bookings', { token: a.token, body: { eventId: ev.eventId, seatIds: [ev.seatIds[0]] } });
@@ -103,6 +103,13 @@ describe('integration: critical tests T1-T10', () => {
     const id = book.body.bookingId;
     assert.equal((await s.http('POST', `/bookings/${id}/cancel`, { token: b.token })).status, 403);
     assert.equal((await s.http('POST', `/bookings/${id}/pay`, { token: b.token, body: { method: 'card' } })).status, 403);
+    const readB = await s.http('GET', `/bookings/${id}`, { token: b.token });
+    assert.equal(readB.status, 403);
+    assert.equal(readB.body.error.code, 'FORBIDDEN');
+    const readA = await s.http('GET', `/bookings/${id}`, { token: a.token });
+    assert.equal(readA.status, 200);
+    assert.equal(readA.body.bookingId, id);
+    assert.equal(readA.body.payment, null);
     assert.equal((await s.http('POST', `/bookings/${id}/cancel`, { token: a.token })).status, 200);
   });
 
