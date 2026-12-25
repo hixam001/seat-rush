@@ -14,6 +14,10 @@ SeatRush is an event-ticketing backend built for the *Advanced Database Manageme
 - Embedded and referenced documents, aggregation, text and geo search, indexes (MongoDB)
 - `lab_practice` schema and database so any lab query runs as written
 
+## Web frontend
+`npm start`, then open `http://localhost:3000`. Demo logins (after `npm run db:seed`) are listed in the README.
+Browser tests run with `npm run e2e`; install Chromium once with `npx playwright install chromium`.
+
 ## Documentation
 | Doc | Purpose |
 |---|---|

@@ -27,7 +27,7 @@
 **Status:** Accepted · **Context:** Lab 6 covers users, roles and privileges. **Decision:** JWT carries `role`; the API connects as `seatrush_app`; humans connect as `seatrush_admin`, `seatrush_organizer`, `seatrush_boxoffice` or `seatrush_analyst` for demos. **Consequences:** Two layers of access control to explain and test.
 
 ## ADR-009: No web UI in the MVP
-**Status:** Accepted · **Context:** Queries are run directly on the databases and the focus is data behavior. **Decision:** API plus shell tools only. **Consequences:** Less to build; "screens" in `05_APP_FLOW.md` are endpoints and commands.
+**Status:** Superseded by ADR-013 · **Context:** Queries are run directly on the databases and the focus is data behavior. **Decision:** API plus shell tools only. **Consequences:** Less to build; "screens" in `05_APP_FLOW.md` are endpoints and commands.
 
 ## ADR-010: Seats are held, then paid
 **Status:** Accepted · **Context:** Buyers need time to pay without losing seats. **Decision:** `held` status with `held_until` (default 10 minutes); expiry uses database time. **Consequences:** Needs a sweeper (implemented: `src/workers/holds.js`, every 30 s inside the API process) and handling of `HOLD_EXPIRED`.
@@ -41,6 +41,9 @@
 - **OD-2 MongoDB deployment:** a standalone local server is enough; the code uses no MongoDB transactions. A replica set is only needed for lab exercise 13.5.
 - **OD-4 re-request of seats already held by the same user:** `409 SEAT_UNAVAILABLE` (the seats are not `available`).
 - **OD-5 activity log retention:** 30-day TTL index `ttl_ts` (`db/mongo/collections.js`).
+
+## ADR-013: A static web frontend served by the API (supersedes ADR-009)
+**Status:** Accepted · **Context:** The owner asked for screens for every user flow. **Decision:** a single-page app in plain JavaScript (no build step) in `public/`, using the design system in `web/`, served by the same Express process. It only calls the public API. **Consequences:** `npm start` serves UI and API on one port; browser tests are part of `npm run e2e`; lab queries and load scripts stay on the command line.
 
 ## Open decisions
 | ID | Question | Default until decided |

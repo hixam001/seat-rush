@@ -60,3 +60,6 @@ If an SRD already exists, update it rather than creating a duplicate.
 Output Markdown only.
 Project: SeatRush. Event ticketing on PostgreSQL + MongoDB with a concurrency showcase.
 ```
+
+## Web frontend
+Added after the MVP (ADR-013): a static frontend served by Express, covering the user flows above. Screens are listed in `docs/05_APP_FLOW.md`.

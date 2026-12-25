@@ -4,7 +4,7 @@
 
 SeatRush is a Node.js 20.19.0+ + Express REST API in front of PostgreSQL (seats, bookings, payments; source of truth) and
 MongoDB (event catalog, reviews, booking snapshots, notifications, activity). A transactional outbox and a separate
-worker process copy PostgreSQL changes into MongoDB. There is no UI.
+worker process copy PostgreSQL changes into MongoDB. A static web frontend (`public/`, design system in `web/`) is served by Express at `http://localhost:3000`.
 
 ## 1. Run
 

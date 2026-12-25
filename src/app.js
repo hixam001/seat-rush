@@ -5,6 +5,7 @@
  * Routes are mounted under /api/v1 (contract base path) and /api (alias).
  */
 
+const path = require('node:path');
 const express = require('express');
 const { createAuthRouter } = require('./routes/auth');
 const { createEventsRouter } = require('./routes/events');
@@ -71,9 +72,29 @@ function createApp({ users, tokens, events, bookings, reviews, dashboard, admin,
     app.use('/api/admin', adminRouter);
   }
 
+  serveFrontend(app);
+
   app.use(notFound);
   app.use(errorHandler(logger));
   return app;
+}
+
+/**
+ * Static web frontend: public/ is the single-page app, web/ holds the shared
+ * design system (served under /ui). /api paths are never answered from here.
+ */
+function serveFrontend(app) {
+  const root = path.join(__dirname, '..');
+  const setHeaders = (res, file) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (file.endsWith('.mjs')) res.type('text/javascript');
+  };
+  app.use('/ui', express.static(path.join(root, 'web'), { setHeaders }));
+  app.use(express.static(path.join(root, 'public'), { setHeaders }));
+  app.get(/^(?!\/(api|ui)(\/|$))/, (req, res, next) => {
+    if (!(req.get('accept') || '').includes('text/html')) return next();
+    return res.sendFile(path.join(root, 'public', 'index.html'));
+  });
 }
 
 function main() {

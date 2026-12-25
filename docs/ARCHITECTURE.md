@@ -112,3 +112,6 @@ seatrush/
 
 ## 12. Observability
 `pg_stat_activity`, `pg_stat_statements` (if enabled), `pg_locks`; MongoDB `serverStatus`, `db.currentOp()`, profiler; API logs (JSON lines from `src/utils/logger.js`) cover startup, unhandled errors, hold-sweeper and outbox-worker activity; there is no per-request logging. Outbox backlog: `SELECT count(*) FROM seatrush.outbox WHERE processed_at IS NULL` (there is no `/health` endpoint).
+
+## 13. Web frontend
+Express serves `public/` (single-page app, hash routes, one module per screen in `public/js/screens/`) and `web/` under `/ui` (tokens and components). The browser holds the token in `sessionStorage` and talks only to `/api/v1`. All API text is escaped before it reaches the page.

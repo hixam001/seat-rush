@@ -90,6 +90,10 @@ npm run demo:dry-run
 The scripts start the API in-process; no running server is needed. `DEMO_MODE` and a `load:race` script are **not implemented**.
 Details and verification SQL: `docs/LOAD_TEST_PLAN.md`.
 
+## Web frontend
+`npm start`, then open `http://localhost:3000`. Demo logins (after `npm run db:seed`) are listed in the README.
+Browser tests run with `npm run e2e`; install Chromium once with `npx playwright install chromium`.
+
 ## Troubleshooting
 | Symptom | Likely cause | Fix |
 |---|---|---|

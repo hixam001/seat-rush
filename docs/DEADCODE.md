@@ -35,4 +35,4 @@ Every removal deletes an entry from a `module.exports` object. The symbol itself
 - `scripts/load/lib.js` (`OUT_DIR`, `STATE_FILE`, `RESULTS_FILE`), `scripts/load/mongo-explain.js` exports, `scripts/stack.js` `SILENT`: these belong to scripts referenced from package.json and docs (load tests, demo).
 - `tests/helpers/db.js` and `tests/setup.js` exports, and unused locals in tests: tests and fixtures are never touched.
 - Duplicate `wrap(fn)` async handler in `src/routes/{auth,bookings,events,reviews}.js` and duplicate `bad()` in the validation modules: no single shared copy exists. Merging them would add a new module, and this stage allows deletions and import clean-up only.
-- Unreachable branches: none found with confidence. Unused CSS: none, because the project has no UI.
+- Unreachable branches: none found with confidence. Unused CSS: not reviewed for the web frontend (`public/`, `web/`), which was added after this review.
