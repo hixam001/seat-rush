@@ -62,6 +62,20 @@ from the defaults, and use the same values in the `psql` commands. `JWT_SECRET` 
 in `PG_DATABASE` and `MONGO_DB` and rebuilds the MongoDB database `MONGO_LAB_DB` (default `lab_practice`).
 `db:seed` does **not** create the PostgreSQL `lab_practice` schema; `npm run lab:seed:postgres` does.
 
+### Demo logins (local use only)
+These four accounts exist **only after `npm run db:seed`** (created by `db/postgres/seed.sql`; no migration, role
+script, e2e harness or app code creates them). They are **for local use only**: never seed them into a shared or
+production database.
+
+| Email | Password | Role |
+|---|---|---|
+| demo.customer@seatrush.example | SeatRushDemo!2026 | customer |
+| demo.organizer@seatrush.example | SeatRushDemo!2026 | organizer |
+| demo.admin@seatrush.example | SeatRushDemo!2026 | admin |
+| demo.boxoffice@seatrush.example | SeatRushDemo!2026 | box_office |
+
+The demo organizer owns the on-sale event 140 (PostgreSQL and the MongoDB catalog); the demo admin can view the staff directory and sales report.
+
 ### Lab practice (examiner queries)
 ```bash
 npm run lab:seed:postgres     # creates schema lab_practice in PG_DATABASE (psql as SEATRUSH_SETUP_PG_USER, default postgres)
