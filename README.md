@@ -8,7 +8,7 @@ SeatRush is an event-ticketing backend built for the *Advanced Database Manageme
 
 ## Highlights
 - Seat holds with expiry; booking, payment and cancellation as atomic database functions
-- Four concurrency modes to demo: `naive`, `index_only`, `locked`, `serializable`
+- One locked booking path (`FOR UPDATE` in `seat_id` order, `SKIP LOCKED` for best-available, retry on deadlock); load scripts L1–L8 prove no double-booking
 - Transactional outbox keeps MongoDB in sync with PostgreSQL
 - Triggers, views, materialized views, partitioned audit log, least-privilege roles (PostgreSQL)
 - Embedded and referenced documents, aggregation, text and geo search, indexes (MongoDB)
@@ -30,6 +30,8 @@ SeatRush is an event-ticketing backend built for the *Advanced Database Manageme
 | [`docs/SETUP.md`](docs/SETUP.md) | Local environment setup and troubleshooting |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Security controls and known gaps |
 | [`docs/WIRING.md`](docs/WIRING.md) | Endpoint → route → data layer → test matrix |
+| [`docs/DEADCODE.md`](docs/DEADCODE.md) | Dead-code review findings |
+| [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | Query and index performance notes |
 | [`docs/HANDOVER.md`](docs/HANDOVER.md) | How to run, test, configure; delivery history; known limits |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history |
 | [`HANDOFF.md`](HANDOFF.md) | Current state, next steps, open questions |
@@ -117,7 +119,7 @@ npm run test:integration  # needs the configured databases (PG_* / MONGO_*); see
 More: `docs/SETUP.md` (setup, load tests, troubleshooting) and `docs/HANDOVER.md`.
 
 ## Tech stack
-Node.js 20 · Express · PostgreSQL 15+ (`pg`) · MongoDB 6+ replica set (`mongodb` driver) · JWT + bcrypt · autocannon and custom Node load scripts.
+Node.js 20 · Express · PostgreSQL 15+ (`pg`) · MongoDB 6+, standalone is enough (`mongodb` driver; no MongoDB transactions) · JWT + bcrypt · custom Node load scripts (`scripts/load/`).
 
 ## Conventions
-IDs from PostgreSQL are the source of truth; MongoDB documents reference them as `pgEventId`, `pgUserId`, `pgBookingId`. Unknowns are marked `[DECIDE]` in the docs.
+IDs from PostgreSQL are the source of truth; MongoDB documents reference them as `pgEventId`, `pgUserId`, `pgBookingId`. Questions still open are marked `[DECIDE]` in the docs.

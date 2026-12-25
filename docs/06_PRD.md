@@ -1,6 +1,6 @@
 # PRD: SeatRush
 
-> Status: Draft v0.1 · Owner: Hisham Ahmed · Course: Advanced Database Management Systems
+> Status: v0.1 (MVP implemented; features not built are marked **not implemented**) · Owner: Hisham Ahmed · Course: Advanced Database Management Systems
 
 ## 1. Problem statement
 Ticket sales have a hard consistency problem: when hundreds of buyers chase the same seats in the same second, a careless system sells one seat twice, loses payments, or slows to a crawl. Event data is also messy: a concert, a conference and a cricket match need different descriptive fields, and reviews and click activity arrive in large volumes. A single database style handles one of these needs well and the other badly.
@@ -22,7 +22,7 @@ SeatRush is a ticketing backend that uses **PostgreSQL** where correctness matte
 ## 3. Success metrics
 1. Duplicate active seats after any run: **0**.
 2. Booking success count equals seat capacity in sell-out runs (50 of 50).
-3. Booking p95 latency and throughput recorded for `locked` vs `serializable` modes.
+3. Booking p95 latency and throughput recorded for the locked path (READ COMMITTED) and, in load scenario L4, for the booking function run under SERIALIZABLE directly in SQL (the API has no isolation switch).
 4. Rows or documents examined, before vs after each index.
 5. Outbox backlog after a run drains to 0 within 30 seconds.
 
@@ -92,10 +92,7 @@ SeatRush is a ticketing backend that uses **PostgreSQL** where correctness matte
 - Backlog metric available.
 
 **F11. Concurrency showcase.** *As the student operator, I want to run safe and unsafe booking modes side by side so that I can demonstrate the difference.*
-- Four modes: `naive`, `index_only`, `locked`, `serializable`.
-- Each run prints success, conflict and error counts plus duplicate-seat count.
-- Disabled unless `DEMO_MODE=true`.
-- **Status: not implemented.** There is no `/demo/bookings` route, no `load:race` script, and `DEMO_MODE` is unused. Safe-path behavior is shown by `load:L1`, `load:L4`, `load:L5` and `load:verify` instead.
+- **Status: not implemented.** The API has a single (locked) booking path; no unsafe or alternative modes exist. There is no `/demo/bookings` route, no `load:race` script, and `DEMO_MODE` is unused. Safe-path behavior is shown by `load:L1`, `load:L4`, `load:L5` and `load:verify` instead.
 
 **F12. Lab practice datasets.** *As the student, I want the exact lab tables and collections available so that I can answer lab-style questions live.*
 - `lab_practice` schema and database load from a script in under a minute.
@@ -131,7 +128,7 @@ Context: sales opened a minute ago. She signs in, searches "Qawwali" in Lahore, 
 Context: two days before the event. He signs in as organizer and opens the dashboard for his event: 580 sold, 8 held, 412 available, revenue, average rating 4.6 from 31 reviews. Edge cases: MongoDB is down, so he still sees sales with a note that ratings are unavailable; he tries another organizer's event and gets `403`.
 
 **S3: Demo day.**
-Context: the examiner asks what happens under load. The operator prepares a 50-seat event and runs the 200-client race in `naive` mode (duplicates appear), then `locked` mode (exactly 50 sales, 150 conflicts). SQL checks confirm zero duplicates. The examiner then asks for a trigger, an index comparison and an aggregation from the labs, and the operator runs them directly in `psql` and `mongosh`. Edge cases: a lab query uses Oracle syntax, so the operator uses the prepared PostgreSQL equivalent.
+Context: the examiner asks what happens under load. The operator runs `npm run load:prepare`, then `npm run load:L1` (concurrent bookings through the real `POST /bookings`; every seat sold at most once, the rest get `409`) and `npm run load:L5` (a provoked deadlock is detected and retried). `npm run load:verify` confirms zero duplicate active seats. An unsafe side-by-side run is not possible because no unsafe booking mode is implemented. The examiner then asks for a trigger, an index comparison and an aggregation from the labs, and the operator runs them directly in `psql` and `mongosh`. Edge cases: a lab query uses Oracle syntax, so the operator uses the prepared PostgreSQL equivalent.
 
 ## 8. Non-functional requirements
 - **Performance:** targets in G2 on a developer laptop; compare relative improvements, not absolute numbers.
@@ -142,7 +139,7 @@ Context: the examiner asks what happens under load. The operator prepares a 50-s
 - **Maintainability:** every table, collection, endpoint and decision documented; one command to rebuild both databases.
 
 ## 9. Dependencies and constraints
-- Node.js, PostgreSQL 15+, MongoDB 6+ as a replica set (Atlas free tier or local single-node).
+- Node.js 20+, PostgreSQL 15+, MongoDB 6+ (a standalone server is enough; no MongoDB transaction is used; only lab exercise 13.5 needs a replica set).
 - npm packages for the API, database drivers, auth, validation and load testing.
 - Localhost only: all services share one machine.
 - Examiner may phrase questions in Oracle syntax from the lab manuals; PostgreSQL is what runs.

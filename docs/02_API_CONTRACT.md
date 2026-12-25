@@ -1,44 +1,77 @@
 # API Contract: SeatRush MVP
 
-> Document only endpoints used by the MVP. Keep examples aligned with the code.
-> Status: Draft v0.1 (contract first; code not written yet)
+> Documents every route mounted in `src/app.js` from `src/routes/`. Response fields match `src/repositories/`.
+> Status: v0.1, matches the code.
 
-Base path: `/api/v1` · Format: JSON · Auth: `Authorization: Bearer <JWT>` unless marked *public*.
+Base path: `/api/v1` (every route is also mounted under `/api`) · Format: JSON · Auth: `Authorization: Bearer <JWT>` unless marked *public*. A missing, invalid, expired or revoked token gives `401 UNAUTHENTICATED`. Unknown paths give `404 NOT_FOUND`; malformed JSON gives `400 VALIDATION_ERROR`.
 
 ## Error format (all endpoints)
 ```json
 { "error": { "code": "SEAT_UNAVAILABLE", "message": "One or more seats are no longer available." } }
 ```
-Codes: `VALIDATION_ERROR` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN` 403 · `NOT_FOUND` 404 · `SEAT_UNAVAILABLE` 409 · `EVENT_NOT_ON_SALE` 409 · `HOLD_EXPIRED` 409 · `INVALID_STATE` 409 · `ALREADY_REVIEWED` 409 · `EMAIL_TAKEN` 409 · `RETRY_LATER` 503 · `DB_UNAVAILABLE` 503 · `INTERNAL` 500 (unexpected server error).
+Codes (`src/errors/codes.js`): `VALIDATION_ERROR` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN` 403 · `NOT_FOUND` 404 · `SEAT_UNAVAILABLE` 409 · `EVENT_NOT_ON_SALE` 409 · `HOLD_EXPIRED` 409 · `INVALID_STATE` 409 · `ALREADY_REVIEWED` 409 · `EMAIL_TAKEN` 409 · `RETRY_LATER` 503 · `DB_UNAVAILABLE` 503 · `INTERNAL` 500 (unexpected server error).
+
+## Route index
+| Method and path | Auth | Source |
+|---|---|---|
+| `POST /auth/register` | public | `src/routes/auth.js` |
+| `POST /auth/login` | public | `src/routes/auth.js` |
+| `POST /auth/logout` | bearer | `src/routes/auth.js` |
+| `GET /auth/me` | bearer | `src/routes/auth.js` |
+| `GET /events` | public | `src/routes/events.js` |
+| `GET /events/{eventId}` | public | `src/routes/events.js` |
+| `GET /events/{eventId}/seats` | bearer | `src/routes/bookings.js` |
+| `POST /bookings` | bearer | `src/routes/bookings.js` |
+| `GET /bookings/{bookingId}` | bearer (owner, `box_office`, `admin`) | `src/routes/bookings.js` |
+| `POST /bookings/{bookingId}/pay` | bearer (owner) | `src/routes/bookings.js` |
+| `POST /bookings/{bookingId}/cancel` | bearer (owner) | `src/routes/bookings.js` |
+| `POST /events/{eventId}/reviews` | bearer | `src/routes/reviews.js` |
+| `POST /reviews/{bookingId}` | bearer (booking owner) | `src/routes/reviews.js` |
+| `GET /reviews` | public | `src/routes/reviews.js` |
+| `GET /reviews/{id}` | public | `src/routes/reviews.js` |
+| `DELETE /reviews/{id}` | bearer (`admin`) | `src/routes/reviews.js` |
+| `GET /organizer/events/{eventId}/dashboard` | bearer (event organizer or `admin`) | `src/routes/dashboard.js` |
+
+There is no `/health` route and no `/demo/bookings` route (see "Not implemented" below).
 
 ---
 
 ## `POST /auth/register` *(public)*
-Create a customer account.
+Create a customer account (the role is always `customer`). `name` is accepted as an alias of `fullName` (1–100 characters); `city` is optional (max 50 characters). Password: 8–72 bytes. Unknown fields are ignored.
 
 Request: `{ "email": "ayesha@example.com", "password": "S3cure-pass", "fullName": "Ayesha Khan", "city": "Lahore" }`
 
 Success `201`: `{ "userId": 101, "email": "ayesha@example.com", "role": "customer" }`
 
-Errors: `400` invalid input · `409` `EMAIL_TAKEN`
+Errors: `400` invalid input · `409` `EMAIL_TAKEN` · `503` `DB_UNAVAILABLE`
 
 ## `POST /auth/login` *(public)*
-Request: `{ "email": "ayesha@example.com", "password": "S3cure-pass" }`
+Request: `{ "email": "ayesha@example.com", "password": "S3cure-pass" }` (unknown fields are ignored)
 
-Success `200`: `{ "token": "<jwt>", "expiresIn": 3600, "user": { "userId": 101, "role": "customer" } }`
+Success `200`: `{ "token": "<jwt>", "expiresIn": 86400, "user": { "userId": 101, "role": "customer" } }` — `expiresIn` is in seconds and follows `JWT_EXPIRES_IN` (`1d` in `.env.example`, so 86400).
 
-Errors: `400` invalid input · `401` wrong credentials
+Errors: `400` invalid input · `401` wrong credentials · `503` `DB_UNAVAILABLE`
+
+## `POST /auth/logout`
+Revokes the presented token: its `jti` goes on an in-memory deny list until the token expires. The list lives in the API process and is lost on restart.
+
+Success `204` (no body). Errors: `401`
+
+## `GET /auth/me`
+Success `200`: `{ "userId": 101, "email": "ayesha@example.com", "fullName": "Ayesha Khan", "role": "customer", "city": "Lahore", "createdAt": "2027-01-10T12:00:00.000Z" }`
+
+Errors: `401` (also when the account no longer exists) · `503` `DB_UNAVAILABLE`
 
 ## `GET /events` *(public)*
-Search the catalog (MongoDB). Query: `city`, `category`, `q` (text), `nearLat`, `nearLng`, `radiusKm`, `page` (default 1), `limit` (default 20, max 100).
+Search the catalog (MongoDB `event_catalog`; `draft` events are hidden). Query: `city`, `category`, `q` (text), `nearLat`, `nearLng`, `radiusKm` (alias `radius`, max 500), `page` (default 1), `limit` (default 20, max 100). Unknown query parameters are ignored.
 
 Success `200`:
 ```json
 { "items": [ { "eventId": 12, "title": "Qawwali Night", "category": "music", "city": "Lahore",
   "venueName": "Gulberg Arena", "startsAt": "2027-02-14T19:00:00Z", "priceFrom": 2500, "ratingAvg": 4.6 } ],
-  "page": 1, "total": 1 }
+  "page": 1, "limit": 20, "total": 1 }
 ```
-Errors: `400` invalid query. An empty result is `200` with `"items": []`.
+Errors: `400` invalid query · `503` `DB_UNAVAILABLE` (MongoDB down). An empty result is `200` with `"items": []`.
 
 ## `GET /events/{eventId}` *(public)*
 Event detail (MongoDB) plus live availability (PostgreSQL).
@@ -47,20 +80,21 @@ Success `200`:
 ```json
 { "eventId": 12, "title": "Qawwali Night", "description": "...", "category": "music", "tags": ["live","qawwali"],
   "venue": { "name": "Gulberg Arena", "city": "Lahore", "location": { "type": "Point", "coordinates": [74.35, 31.52] } },
-  "startsAt": "2027-02-14T19:00:00Z", "lineup": [ { "name": "Ustad A", "slot": "20:00" } ], "attributes": { "ageLimit": 12 },
+  "startsAt": "2027-02-14T19:00:00Z", "status": "on_sale", "priceFrom": 2500,
+  "lineup": [ { "name": "Ustad A", "slot": "20:00" } ], "attributes": { "ageLimit": 12 }, "media": [],
   "rating": { "avg": 4.6, "count": 31 }, "availability": { "available": 412, "held": 8, "sold": 580 } }
 ```
-Errors: `404` event not found · `503` `DB_UNAVAILABLE` if PostgreSQL is down.
+Errors: `400` invalid id · `404` (unknown or `draft`) · `503` `DB_UNAVAILABLE` if either database is down.
 
 ## `GET /events/{eventId}/seats`
-Seat map (PostgreSQL). Query: `section`, `status` (default `available`), `limit` (default 200, max 1000). Auth required.
+Seat map (PostgreSQL). Query: `section`, `status` (`available` default, `held`, `sold`, `all`), `limit` (default 200, max 1000).
 
-Success `200`: `{ "eventId": 12, "seats": [ { "seatId": 5501, "section": "A", "row": "C", "number": 14, "tier": "premium", "price": 4000, "status": "available" } ] }`
+Success `200`: `{ "eventId": 12, "seats": [ { "seatId": 5501, "section": "A", "row": "C", "number": 14, "price": 4000, "tier": "premium", "status": "available" } ] }`
 
-Errors: `401` · `404`
+Errors: `400` · `401` · `404` (unknown or `draft` event) · `503`
 
 ## `POST /bookings`
-Hold seats for the caller. Send **either** `seatIds` **or** `quantity` (best-available), not both. Max 6 seats per booking. `userId` comes from the token.
+Hold seats for the caller. Send **either** `seatIds` **or** `quantity` (best-available), not both. At most `MAX_SEATS_PER_BOOKING` (default 6) seats. `userId` comes from the token. Unknown fields are rejected with `400`.
 
 Request: `{ "eventId": 12, "seatIds": [5501, 5502] }` or `{ "eventId": 12, "quantity": 2 }`
 
@@ -68,71 +102,101 @@ Success `201`:
 ```json
 { "bookingId": 70001, "status": "pending", "eventId": 12,
   "seats": [ { "seatId": 5501, "section": "A", "row": "C", "number": 14, "price": 4000 } ],
-  "totalAmount": 8000, "expiresAt": "2027-01-10T12:10:00Z" }
+  "totalAmount": 8000, "expiresAt": "2027-01-10T12:10:00.000Z" }
 ```
-Errors: `400` invalid input · `401` · `404` event not found · `409` `SEAT_UNAVAILABLE` / `EVENT_NOT_ON_SALE` · `503` `RETRY_LATER`
+Errors: `400` invalid input · `401` · `404` event not found · `409` `SEAT_UNAVAILABLE` / `EVENT_NOT_ON_SALE` · `503` `RETRY_LATER` (deadlock, serialization or lock failure still failing after 3 attempts) / `DB_UNAVAILABLE`
+
+## `GET /bookings/{bookingId}`
+Owner, `box_office` or `admin` only (checked in `src/repositories/bookings.js`).
+
+Success `200`:
+```json
+{ "bookingId": 70001, "status": "confirmed", "eventId": 12,
+  "seats": [ { "seatId": 5501, "section": "A", "row": "C", "number": 14, "price": 4000 } ],
+  "totalAmount": 8000, "expiresAt": "2027-01-10T12:10:00.000Z",
+  "payment": { "paymentId": 88001, "amount": 8000, "method": "card", "status": "succeeded", "createdAt": "2027-01-10T12:04:10.000Z" },
+  "createdAt": "2027-01-10T12:00:00.000Z", "confirmedAt": "2027-01-10T12:04:10.000Z" }
+```
+`payment` (the latest payment) is `null` when there is none; `confirmedAt` is `null` until paid.
+
+Errors: `400` · `401` · `403` · `404` · `503`
 
 ## `POST /bookings/{bookingId}/pay`
-Simulated payment. Caller must own the booking.
+Simulated payment; it always succeeds (there is no payment-failure path; `PAYMENT_FAILURE_RATE` is unused). Caller must own the booking (checked inside the PostgreSQL function `confirm_booking()`). Unknown fields are rejected with `400`.
 
 Request: `{ "method": "card" }` (`card` | `wallet` | `cash`)
 
-Success `200`: `{ "bookingId": 70001, "status": "confirmed", "paymentId": 88001, "confirmedAt": "2027-01-10T12:04:10Z" }`
+Success `200`: `{ "bookingId": 70001, "status": "confirmed", "paymentId": 88001, "confirmedAt": "2027-01-10T12:04:10.000Z" }`
 
-Errors: `400` · `401` · `403` not owner · `404` · `409` `HOLD_EXPIRED` / `INVALID_STATE`
+Errors: `400` · `401` · `403` not owner · `404` · `409` `HOLD_EXPIRED` / `INVALID_STATE` (for example already paid) · `503`
 
 ## `POST /bookings/{bookingId}/cancel`
-Release seats. A confirmed booking gets its payment marked `refunded` (simulated).
+Release seats. Caller must own the booking (checked inside `cancel_booking()`). A confirmed booking gets its payment marked `refunded` (simulated). No request body is read.
 
 Success `200`: `{ "bookingId": 70001, "status": "cancelled" }`
 
-Errors: `401` · `403` · `404` · `409` `INVALID_STATE` (already cancelled/expired)
+Errors: `400` · `401` · `403` · `404` · `409` `INVALID_STATE` (already cancelled/expired) · `503`
 
-## `GET /bookings/{bookingId}`
-Owner, `box_office` or `admin` only.
-
-Success `200`: booking object as in `POST /bookings`, plus `status`, `payment` (nullable), `createdAt`, `confirmedAt`.
-
-Errors: `401` · `403` · `404`
+## Review object
+Returned by both review `POST` routes and by `GET /reviews/{id}`; `GET /reviews` returns a list of them.
+```json
+{ "reviewId": "665f1c0a2b3c4d5e6f708192", "bookingId": 70001, "eventId": 12, "userId": 101, "userName": "Ayesha Khan",
+  "rating": 5, "title": "Unforgettable", "body": "Great sound and seating.", "replies": [], "helpfulVotes": 0,
+  "createdAt": "2027-02-15T09:00:00.000Z" }
+```
+`bookingId`, `title` and `body` may be `null` (seeded reviews have no `pgBookingId`).
 
 ## `POST /events/{eventId}/reviews`
-Requires a `confirmed` booking for the event (checked in PostgreSQL); stored in MongoDB.
+Requires a `confirmed` booking for the event (checked in PostgreSQL; the caller's oldest confirmed booking for the event is used). The review is stored in MongoDB `reviews`, then a `review.created` row is written to the PostgreSQL `outbox` (if that insert fails the review is deleted again and the request fails), then `event_catalog.rating` is recomputed. Unknown fields are rejected with `400`.
 
-Request: `{ "rating": 5, "title": "Unforgettable", "body": "Great sound and seating." }` (rating 1–5)
+Request: `{ "rating": 5, "title": "Unforgettable", "body": "Great sound and seating." }` — `rating` integer 1–5, `body` required (alias `text`, max 5000 characters), `title` optional (max 150).
 
-Success `201`: `{ "reviewId": "665f1c...", "eventId": 12, "rating": 5, "createdAt": "2027-02-15T09:00:00Z" }`
+Success `201`: review object.
 
-Errors: `400` · `401` · `403` no confirmed booking · `404` · `409` `ALREADY_REVIEWED`
+Errors: `400` · `401` · `403` no confirmed booking · `404` event not found · `409` `ALREADY_REVIEWED` (one review per booking, and per user and event) · `503`
+
+## `POST /reviews/{bookingId}`
+Same as above, but names the booking. The caller must own it and it must be `confirmed`. Same body rules.
+
+Success `201`: review object. Errors: `400` · `401` · `403` not owner / not confirmed · `404` booking not found · `409` `ALREADY_REVIEWED` · `503`
+
+## `GET /reviews` *(public)*
+Query: `eventId`, `userId`, `rating` or `minRating` (not both), `page` (default 1), `limit` (default 20, max 100). Unknown query parameters are rejected with `400`. Newest first.
+
+Success `200`: `{ "items": [ <review object> ], "page": 1, "limit": 20, "total": 1 }`
+
+Errors: `400` · `503`
+
+## `GET /reviews/{id}` *(public)*
+`id` is the 24-character hex `reviewId`. Success `200`: review object. Errors: `400` · `404` · `503`
+
+## `DELETE /reviews/{id}`
+`admin` only. Success `204` (no body). Errors: `400` · `401` · `403` · `404` · `503`. The catalog rating is **not** recomputed after a delete (see `docs/HANDOVER.md`, Known limitations).
 
 ## `GET /organizer/events/{eventId}/dashboard`
-Event owner (`organizer`) or `admin`. Combines both databases.
+Event owner (`organizer`) or `admin`. Sales come from the PostgreSQL view `v_event_revenue`; ratings and the 5 newest reviews come from MongoDB `reviews`.
 
 Success `200`:
 ```json
 { "eventId": 12, "title": "Qawwali Night", "ticketsSold": 580, "seatsHeld": 8, "seatsAvailable": 412, "revenue": 1740000,
-  "ratings": { "avg": 4.6, "count": 31 }, "recentReviews": [ { "rating": 5, "title": "Unforgettable", "createdAt": "..." } ],
+  "ratings": { "avg": 4.6, "count": 31 },
+  "recentReviews": [ { "reviewId": "665f1c...", "rating": 5, "title": "Unforgettable", "body": "...", "userName": "Ayesha Khan", "createdAt": "..." } ],
   "sources": { "postgres": "ok", "mongo": "ok" } }
 ```
-If MongoDB is unreachable: `200` with `"ratings": null`, `"recentReviews": []`, `"sources": { "postgres": "ok", "mongo": "unavailable" }`. If PostgreSQL is unreachable: `503`.
+With no reviews, `ratings` is `{ "avg": null, "count": 0 }`. If MongoDB is unreachable: `200` with `"ratings": null`, `"recentReviews": []`, `"sources": { "postgres": "ok", "mongo": "unavailable" }`. If PostgreSQL is unreachable: `503`.
 
-Errors: `401` · `403` not the owner · `404`
+Errors: `400` · `401` · `403` not the owner · `404` · `503`
 
-## `POST /demo/bookings` *(not implemented)*
-Not implemented: there is no such route and `DEMO_MODE` is unused, so it returns `404`. Original design, kept for reference: runs a booking through a chosen concurrency strategy for the load-test demo. Never enabled in a normal run.
-
-Request: `{ "eventId": 9001, "quantity": 1, "mode": "naive" }` — `mode`: `naive` | `index_only` | `locked` | `serializable`
-
-Success `201`: same shape as `POST /bookings`. Errors: `409` `SEAT_UNAVAILABLE` · `500` expected for `naive`/`index_only` under contention (that is the demo) · `503` `RETRY_LATER` for `serializable` after retries are exhausted.
-
-## `GET /health` *(not implemented)*
-Not implemented: there is no such route. Original design, kept for reference: `200`: `{ "status": "ok", "postgres": "ok", "mongo": "ok" }` (each may be `"down"`; overall `503` if PostgreSQL is down).
+## Not implemented
+- `POST /demo/bookings`: no such route (returns `404`). `DEMO_MODE` is parsed but unused; the concurrency-mode demo it was meant for was never built.
+- `GET /health`: no such route (returns `404`). Use `GET /events` as a liveness check.
 
 ---
 
 ## Contract rules
-- Validate all input on the server (schema validation).
+- Validate all input on the server. `POST /bookings`, `POST /bookings/{id}/pay`, both review `POST` routes and the `GET /reviews` query reject unknown fields; register, login and the events search ignore them.
 - Derive `userId`, `role`, creator IDs and timestamps from the token or the server, never from the body.
-- Never trust a client-supplied ID to grant access; check ownership in the query.
+- Never trust a client-supplied ID to grant access: pay and cancel check ownership inside `confirm_booking()` / `cancel_booking()`; `GET /bookings/{id}`, review creation and the dashboard check it in the repository after loading the row.
 - Booking correctness is decided by the database (locks and constraints), not by application checks.
 - Use parameterized queries only. Never return stack traces or secrets.
 - Hold duration (`HOLD_MINUTES`, default 10) and seat cap (`MAX_SEATS_PER_BOOKING`, default 6) come from configuration.

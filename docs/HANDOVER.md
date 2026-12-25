@@ -63,7 +63,7 @@ App and worker (`src/config/index.js`, loaded from `.env` through dotenv; `.env.
 | `MONGO_URI` | required | MongoDB connection string |
 | `MONGO_DB` | seatrush | MongoDB database |
 | `JWT_SECRET` | required | HMAC secret for tokens; use 32+ random bytes |
-| `JWT_EXPIRES_IN` | 1h (`.env.example` sets 1d) | token lifetime |
+| `JWT_EXPIRES_IN` | `1d` (as set in `.env.example`; only if the variable is unset does `src/config` fall back to 1h) | token lifetime |
 | `HOLD_MINUTES` | 10 | seat hold length |
 | `MAX_SEATS_PER_BOOKING` | 6 | seats per booking |
 | `OUTBOX_POLL_MS` | 500 | worker poll interval |
@@ -116,8 +116,8 @@ Endpoint coverage: `docs/WIRING.md` maps every endpoint to its route, data layer
 - **npm audit:** 1 critical in `mongodb` 6.x (GHSA-qmhq-mh7j-xr7c SRV validation redirect; GHSA-c5cf-gf4q-92vj OIDC
   ALLOWED_HOSTS bypass). The fix is `mongodb@8`, a major upgrade not attempted here. Exposure is low while
   `MONGO_URI` is a trusted, non-SRV, non-OIDC URI, but upgrade before production use. No Python, so no pip audit.
-- **Not implemented:** demo modes (`DEMO_MODE`, `naive`/`index_only`/`serializable`), `POST /demo/bookings`,
-  `npm run load:race`, `GET /health` (all return or are documented as 404 / absent).
+- **Not implemented:** demo booking modes behind `DEMO_MODE`, `POST /demo/bookings`,
+  a `load:race` script, `GET /health` (all return or are documented as 404 / absent).
 - **Logout** revocation is in process memory: it is per process and lost on restart.
 - **Payment** is simulated and always succeeds.
 - **Role passwords:** installations made before stage 4 still have `<role>_dev` passwords until rotated.
@@ -128,3 +128,18 @@ Endpoint coverage: `docs/WIRING.md` maps every endpoint to its route, data layer
 - `db:seed` truncates the PostgreSQL seed tables and recreates the MongoDB seed and lab databases: never point it at
   data you want to keep.
 - Single-node only: no deployment, TLS, rate limiting or secrets manager is provided (`docs/SECURITY.md`).
+
+## 7. Known limitations
+- **`event_catalog` is not synced after seeding.** `db:seed` writes it once; afterwards the only change is `rating`,
+  recomputed when a review is created. PostgreSQL changes to an event (status such as `sold_out` or `cancelled`,
+  title, time, price) do not reach the catalog, so `GET /events` can show stale fields. Availability in
+  `GET /events/{id}` is read live from PostgreSQL and is correct.
+- **Nothing writes `activity_logs`.** The collection, its indexes and the 30-day TTL exist and `db:seed` fills it,
+  but no API route or worker inserts activity.
+- **Deleting a review does not refresh the rating.** `DELETE /reviews/{id}` removes the document but leaves
+  `event_catalog.rating` as it was until the next review for that event is created.
+- **`PAYMENT_FAILURE_RATE` and `DEMO_MODE` are unused.** Both are parsed and validated by `src/config`, but no code
+  reads them: payment always succeeds and there are no demo booking modes.
+- **CI runs only lint and unit tests.** `.github/workflows/ci.yml` runs `npm ci`, `npm run lint` and `npm run test`.
+  `npm run e2e`, the DB tests (`test:integration`) and the load scripts need PostgreSQL and MongoDB and must be run
+  by hand.

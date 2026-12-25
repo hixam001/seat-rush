@@ -1,24 +1,24 @@
 # Security Notes: SeatRush
 
-> Status: Draft v0.1. Scope is a coursework system on localhost; this is a sensible baseline, not a security audit.
+> Status: v0.1, matches the code. Scope is a coursework system on localhost; this is a sensible baseline, not a security audit.
 
 ## Controls
 | Area | Control |
 |---|---|
-| Passwords | bcrypt hashes; minimum 8 characters; never returned by the API |
-| Authentication | JWT (HS256), 1 hour expiry, secret from `JWT_SECRET` |
-| Authorization | Role from token; ownership checked inside SQL (`WHERE user_id = $1`); organizer dashboard checks `events.organizer_id` |
-| Input | Schema validation on every endpoint; reject unknown fields |
+| Passwords | bcrypt hashes; 8–72 bytes; never returned by the API |
+| Authentication | JWT (HS256), lifetime `JWT_EXPIRES_IN` = `1d` (`.env.example`), secret from `JWT_SECRET`; `POST /auth/logout` revokes a token's `jti` in an in-memory deny list (lost on API restart) |
+| Authorization | Role from token. Booking ownership: pay and cancel are checked inside the PostgreSQL functions `confirm_booking()` / `cancel_booking()` (error `42501` → `403`); `GET /bookings/{id}` (owner, `box_office`, `admin`) and `POST /reviews/{bookingId}` check `bookings.user_id` in `src/repositories/bookings.js` / `src/repositories/reviews.js`. The organizer dashboard checks `events.organizer_id` in `src/repositories/dashboard.js`; `DELETE /reviews/{id}` is `admin` only |
+| Input | Every endpoint validates types and ranges. Unknown fields are **rejected** (`400`) only by `POST /bookings`, `POST /bookings/{id}/pay`, `POST /events/{id}/reviews`, `POST /reviews/{bookingId}` and the `GET /reviews` query; register, login and the events/seats queries **ignore** them. JSON body limit 100 kb |
 | SQL injection | Parameterized queries only; no string-built SQL |
-| MongoDB injection | Validate types; never pass request objects directly as query filters; reject keys starting with `$` |
-| Database access | API uses `seatrush_app`; humans use role-specific logins; analyst role cannot read `payments` or `users.password_hash` |
+| MongoDB injection | Validate and convert every value to a number or string before it goes into a filter; request objects are never passed directly as query filters |
+| Database access | API connects as `PG_USER` (`seatrush_app` in `.env.example`); humans use role-specific logins; analyst role cannot read `payments` or `users.password_hash` |
 | Secrets | `.env` only, listed in `.gitignore`; `.env.example` holds placeholders |
 | Errors | Uniform JSON; no stack traces or SQL text in responses |
 | Demo code | Not implemented: `/demo/bookings` does not exist, so no unsafe code path ships (`DEMO_MODE` is unused) |
 | Audit | Triggers log changes to bookings, payments, staff |
-| Logs | Do not log tokens, passwords or full request bodies |
+| Logs | No per-request logging; the logger never receives tokens, passwords or request bodies |
 
-## Database roles (planned)
+## Database roles (`db/postgres/roles.sql`)
 | Role | Can | Cannot |
 |---|---|---|
 | `seatrush_app` | Execute booking functions; read/write rows it needs; insert audit and outbox via triggers | DDL, drop, direct update of `event_seats.status` |

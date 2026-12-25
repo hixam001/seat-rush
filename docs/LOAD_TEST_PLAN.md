@@ -2,9 +2,8 @@
 
 > Status: v0.2. Real results from 2026-12-24 are in the results log at the bottom. Raw output: `scripts/load/results/dryrun-2026-12-24/`.
 >
-> **Implemented vs planned.** The scripts that exist are `npm run load:prepare`, `load:L1` … `load:L8` and `load:verify` (`scripts/load/`).
-> L1–L3 as built are *concurrent bookings*, *payment callback flood* and *review flood*, not the single-seat race, sell-out race and autocannon mix described below.
-> `DEMO_MODE`, the `naive` / `index_only` / `serializable` API modes, `POST /demo/bookings`, `npm run load:race`, `npm run load:mongo` and `loadtest/` are **not implemented**, so the naive oversell demo has never been run.
+> **What exists.** The scripts are `npm run load:prepare`, `load:L1` … `load:L8` and `load:verify` (`scripts/load/`); every scenario below describes what its script does.
+> The API has one booking path (row locks); there are no alternative concurrency modes, no `DEMO_MODE` behaviour, no `POST /demo/bookings` and no `load:race` / `load:mongo` scripts, so an unsafe oversell demo has never been run.
 > The sell-out race (200 vs 50) is covered by T3, L4 and `npm run demo:dry-run`.
 > Everything runs on localhost. Compare runs against each other; do not quote absolute throughput as capacity.
 
@@ -19,32 +18,26 @@ Success count (`201`) · conflicts (`409`) · server errors (`5xx`) · client ti
 
 ## Scenarios
 
-### L1: Single-seat race
-200 clients request the same seat at the same moment. Modes: `naive`, `index_only`, `locked`, `serializable`.
-- `naive`: expect several `201` for one seat (duplicates).
-- `index_only`: expect one winner for the seat, errors for others, possibly orphan `pending` bookings.
-- `locked` and `serializable`: expect exactly one `201`, the rest `409` (or `503` after retries in `serializable`).
-- Run: not implemented (`load:race` does not exist). `npm run load:L1` runs 200 booking requests over 100 seats instead.
+### L1: Concurrent bookings (`npm run load:L1`)
+50 users fire 200 `POST /bookings` at the same moment for the 100 seats of the L1 event; every seat is requested by two different users. Pass: exactly 100 x `201`, 100 x `409 SEAT_UNAVAILABLE`, no `5xx`, no seat won twice.
 
-### L2: Sell-out race (200 clients, 50 seats, best-available, quantity 1)
-- `naive`: more than 50 successes and duplicate seats.
-- `locked`: exactly 50 successes and 150 `409`.
-- Run: not implemented (`load:race` does not exist). `npm run load:L2` is a payment callback flood instead; the 200-vs-50 sell-out runs in T3, L4 and the dry run.
+### L2: Payment callback flood (`npm run load:L2`)
+1000 `POST /bookings/{id}/pay` calls (10 per pending L2 booking, shuffled) spread over 10 s, so duplicate callbacks for one booking race each other. Pass: exactly one `200` per booking (100), 900 x `409 INVALID_STATE`, no `5xx`, every booking charged once.
 
-### L3: Mixed traffic (throughput)
-autocannon at 50, 100, 200 connections for 30 s against: `GET /events`, `GET /events/{id}/seats`, `POST /bookings` (seeded large event so seats do not run out). Compare `locked` vs `serializable`. Not implemented as written: `npm run load:L3` is a review flood (220 reviews, 20 duplicates).
+### L3: Review flood (`npm run load:L3`)
+200 `POST /reviews/{bookingId}` (one per confirmed L3 booking) over 30 s; the first 20 are sent twice at the same instant to race the duplicate guard. Pass: 200 x `201`, 20 x `409 ALREADY_REVIEWED`, no `5xx`.
 
-### L4: Isolation and retries
-Same as L2 in `serializable`; record how many `40001` retries occurred and the resulting latency. `npm run load:L4` runs READ COMMITTED and SERIALIZABLE directly in SQL (the API has no isolation switch).
+### L4: Isolation and retries (`npm run load:L4`)
+A sell-out (200 clients, 50 seats, best-available, quantity 1) run twice directly against PostgreSQL: READ COMMITTED (the API's mode) as the baseline, then SERIALIZABLE with client-side retry on `40001`/`40P01` (up to 10 attempts). Records retries and latency. The API itself has no isolation switch. Pass: both runs sell exactly 50 seats, the other 150 get `SEAT_UNAVAILABLE` (or `503` once retries run out under SERIALIZABLE), 0 duplicates. The 200-vs-50 sell-out through the API is covered by T3 and `npm run demo:dry-run`.
 
 ### L5: Deliberate deadlock (manual, two `psql` sessions)
 Session 1 locks seat 1 then seat 2; session 2 locks seat 2 then seat 1 (`SELECT ... FOR UPDATE`). Observe `deadlock detected` and the aborted session. Then repeat with ascending order and show no deadlock. Inspect `pg_locks` while blocked. Automated as `npm run load:L5`.
 
 ### L6: Connection pool sizing
-Run L3 `POST /bookings` with `PG_POOL_MAX` = 5, 20, 50. Record latency and errors; note PostgreSQL `max_connections` (default 100) and that API, worker and psql share it. Run: `npm run load:L6`.
+200 customers fire `POST /bookings` (best-available, quantity 1) at once against a 200-seat event with `PG_POOL_MAX` = 5, 20, 50. Record latency and errors; note PostgreSQL `max_connections` (default 100) and that API, worker and psql share it. Run: `npm run load:L6`.
 
 ### L7: MongoDB volume and indexes
-- Insert 500,000 `activity_logs` with `insertMany` batches, with and without the planned indexes; record time.
+- Insert 500,000 `activity_logs` with `insertMany` batches, with and without the indexes; record time.
 - Run three queries (by `pgEventId + type` in a time range, latest N, event funnel aggregation) with `explain("executionStats")` before and after indexes: record stage (`COLLSCAN`/`IXSCAN`), `totalDocsExamined`, `executionTimeMillis`.
 - Run: `npm run load:L7` (`load:mongo` does not exist)
 
@@ -85,8 +78,7 @@ db.booking_snapshots.countDocuments({ pgEventId: E, status: "confirmed" })
 PostgreSQL comparison: `SELECT COUNT(*) FROM bookings WHERE event_id = :e;` and the same with `status = 'confirmed'`.
 
 ## Pass criteria
-- L1/L2 `locked`: duplicates = 0, successes = capacity (or 1 for L1), no `5xx`.
-- L1/L2 `naive` (not implemented, never run): duplicates or oversell visibly occur in at least one of several runs (it is a race, so repeat up to 5 times and widen the window with `DEMO_RACE_DELAY_MS`, default 5).
+- L1–L4: the counts listed in each scenario, duplicates = 0, no `5xx`.
 - L5: deadlock observed with opposite order, none with ascending order.
 - L7: index runs show fewer documents examined than collection scans.
 - L8: PostgreSQL and MongoDB counts equal after drain.

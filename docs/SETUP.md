@@ -73,7 +73,7 @@ npm run demo:dry-run
 `PG_USER` (default `postgres`) with `PG_PASSWORD` or `PGPASSWORD`, because they insert fixture events. Do not export
 `PG_USER=seatrush_app` for them. If `MONGO_DB` is not exported, `load:L8` drains the outbox into a throwaway database and
 `load:verify` then fails its "Mongo snapshots = PG bookings" checks (HANDOFF.md section 5).
-The scripts start the API in-process; no running server is needed. `DEMO_MODE` and `npm run load:race` are **not implemented**.
+The scripts start the API in-process; no running server is needed. `DEMO_MODE` and a `load:race` script are **not implemented**.
 Details and verification SQL: `docs/LOAD_TEST_PLAN.md`.
 
 ## Troubleshooting

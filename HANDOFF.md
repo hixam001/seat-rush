@@ -12,37 +12,35 @@ passwords with `ALTER ROLE` after `npm run db:setup`.
 - **Done and merged to `dev`:** PostgreSQL and MongoDB layers, auth, events, bookings, payments, reviews, organizer dashboard, outbox worker, `lab_practice` labs 1-13, load scripts L1-L8 + `load:verify`, integration tests, demo dry run. List: `CHANGELOG.md` (Factory log).
 - **Tested (2026-12-24, real local databases):** T1-T10, D1-D7, L1-L8, verify, SRD acceptance check, dry run 18/18. Latest run (ticket t_fbbe1344, PostgreSQL and MongoDB database `seatrush_dryrun`): raw output per command in `scripts/load/results/dryrun-2026-12-24/` (summary `RUN.md`). Results are now recorded in `docs/04_TEST_PLAN.md` and `docs/LOAD_TEST_PLAN.md`; `docs/SETUP.md` matches the real scripts.
 - **Gaps:**
-  - Demo modes (`DEMO_MODE`, `naive`, `index_only`, `serializable` switch), `POST /demo/bookings`, `npm run load:race` and `loadtest/` do not exist, so the naive oversell demo cannot be shown. L4 runs SERIALIZABLE directly in SQL. Implemented L1-L3 differ from the plan's L1-L3. No `GET /health`.
+  - Demo booking modes behind `DEMO_MODE`, `POST /demo/bookings` and a `load:race` script do not exist (the API has one locked booking path), so an unsafe oversell demo cannot be shown. L4 runs SERIALIZABLE directly in SQL. Implemented L1-L3 differ from the plan's L1-L3. No `GET /health`.
   - Mongo lab exercise 13.5 (transactions) needs a replica set. The host `mongod` is standalone and `mongod --replSet` aborts in the build sandbox (tcmalloc CPU check). `lab:verify:mongo` was not run in t_fbbe1344 because it always writes to the `lab_practice` database and the run was limited to `seatrush_dryrun`. Owner accepted the 13.5 skip; run it on the demo machine.
-  - Docs sync done (t_f1744985): `docs/05_APP_FLOW.md`, `docs/02_API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/06_PRD.md`, `docs/DECISIONS.md` and `docs/SECURITY.md` now mark `DEMO_MODE`, `/demo/bookings`, `/health` and `load:race` as not implemented, and `docs/ARCHITECTURE.md` lists the real `db/postgres/{schema,functions,triggers,views,roles,seed}.sql` files.
+  - Docs matched to the code again in t_fbca3d39 (every route in `docs/02_API_CONTRACT.md`, real file names in `docs/ARCHITECTURE.md`, standalone MongoDB, JWT `1d`, known limitations in `docs/HANDOVER.md` section 7). Earlier docs sync (t_f1744985): `docs/05_APP_FLOW.md`, `docs/02_API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/06_PRD.md`, `docs/DECISIONS.md` and `docs/SECURITY.md` now mark `DEMO_MODE`, `/demo/bookings`, `/health` and `load:race` as not implemented, and `docs/ARCHITECTURE.md` lists the real `db/postgres/{schema,functions,triggers,views,roles,seed}.sql` files.
 - **Writes outside `seatrush_dryrun` (disclosed, accepted by the owner):** the 2026-12-24 dry run (t_fbbe1344) wrote to two other databases. (1) PostgreSQL `seatrush`: `04-test-noenv.log` and `05-test-integration-noenv.log` ran with `PG_DATABASE` unset, so `test:integration` used the default database `seatrush` (self-cleaning fixture rows, idempotent re-run of the db/postgres scripts, D6 index drops inside a rolled-back transaction). (2) MongoDB `lab_practice`: `01-db-seed.log` / `02-db-mongo.log` ran `db/mongo/setup.js`, which also seeds `MONGO_LAB_DB` (default `lab_practice`, dropped and recreated). No database command was run in t_f1744985; the recorded dry run stands as evidence. Details: `scripts/load/results/dryrun-2026-12-24/RUN.md`.
 - **Course context:** Advanced Database Management Systems project; must use PostgreSQL + MongoDB; the examiner will ask lab-style queries run directly on the databases; concurrent traffic must be simulated on localhost.
 
 ## 2. Next steps (in order)
 1. **Docs sync:** done. If you build step 2, update the "not implemented" notes in the docs listed under Gaps.
-2. **Optional demo modes:** `DEMO_MODE` + `naive` / `index_only` / `serializable` booking paths and `loadtest/race.js`, if the naive oversell must be shown live.
-3. **Replica set rehearsal:** start `mongod --replSet rs0`, re-run `npm run lab:verify:mongo` so exercise 13.5 runs.
+2. **Optional demo modes:** unsafe booking paths behind `DEMO_MODE` plus a race script, only if an oversell must be shown live (none exists today).
+3. **Replica set rehearsal (lab 13.5 only; the app runs on a standalone server):** start `mongod --replSet rs0`, re-run `npm run lab:verify:mongo` so exercise 13.5 runs.
 4. **Operator rehearsal:** run `npm run demo:dry-run`, then the lab query bank (`npm run lab:verify:postgres`, `lab:verify:mongo`) on the demo machine.
 
 ## 3. Decisions already made
 Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, transactional outbox, logic in PL/pgSQL, partition `audit_log` (not `bookings`), separate `lab_practice`, no UI, holds with expiry, demo modes behind `DEMO_MODE` (decided but not implemented). Rationale: `docs/DECISIONS.md`.
 
 ## 4. Open questions ([DECIDE])
+Settled by the code (see `docs/DECISIONS.md` ADR-012): standalone local MongoDB, custom Node load scripts, `409 SEAT_UNAVAILABLE` for re-requesting held seats.
+
 | Question | Default until answered |
 |---|---|
 | Project submission and viva dates | Unknown; plan assumes ~8 working days |
-| Atlas or local MongoDB replica set | Local replica set |
-| autocannon + custom scripts, or k6 | autocannon + custom scripts |
-| Same user re-requesting seats they already hold | `409` |
 | Will the examiner ask lab queries on the lab tables, or adapted to the project? | Support both |
 | Does the examiner expect Oracle syntax? | Prepare PostgreSQL equivalents (`LAB_MAPPING.md`) |
-| Box-office staff role beyond the database role | Database role only |
+| Box-office staff role beyond the database role | `GET /bookings/{id}` accepts `box_office`; no search endpoint |
 
 ## 5. Gotchas
-- MongoDB transactions need a replica set; standalone `mongod` fails.
+- The app uses no MongoDB transactions, so standalone `mongod` is fine; only lab exercise 13.5 (transactions) needs a replica set.
 - Set `MONGO_DB` (for example `seatrush`) for `load:prepare` through `load:verify`: in `.env` for `load:prepare`, `load:L1`..`L3` and `load:verify`, and **exported** for `load:L4`..`L8` (`scripts/stack.js` does not read `.env`); use the same value in both. If it is unset, `load:L8` drains the outbox into a throwaway database that is then dropped, and `load:verify` fails on the "Mongo snapshots = PG bookings" checks.
 - Run `npm run test:integration` with `MONGO_DB` **unset** (throwaway Mongo database). When it points at a long-lived database that holds snapshots from an earlier PostgreSQL reset, T9 counts stale timeline entries and fails.
-- The `naive` demo needs the unique index dropped (`loadtest/sql/drop_safety_net.sql`) and a short artificial delay; restore it afterwards.
 - Use database time (`now()`) for hold expiry, not application time.
 - Oracle features with no PostgreSQL equivalent: bitmap indexes, `AUTOTRACE`, optimizer hints, automatic materialized view refresh.
 - Local load tests share CPU between API, both databases and the load generator; compare relative results only.
