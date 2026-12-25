@@ -128,3 +128,6 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] Fix: make every documented command work as written (t_a409a7d2, 2026-12-25)
   - Files: HANDOFF.md, README.md, docs/05_APP_FLOW.md, docs/HANDOVER.md, docs/LOAD_TEST_PLAN.md, docs/SETUP.md, scripts/lab-postgres.sh, scripts/load/lib.js, scripts/load/prepare.js, tests/unit/admin-scripts.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Docs: make every document match the code (t_7614309c, 2026-12-25)
+  - Files: HANDOFF.md, README.md, docs/01_SRD.md, docs/02_API_CONTRACT.md, docs/03_DATA_MODEL.md, docs/05_APP_FLOW.md, docs/06_PRD.md, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/HANDOVER.md, docs/LOAD_TEST_PLAN.md, docs/SECURITY.md, docs/SETUP.md
+  - Verified by the factory: checks passed and reviewed before merge
