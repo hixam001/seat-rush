@@ -99,3 +99,6 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] Deliver 1/4: wire-up audit and API end-to-end tests (t_a3015907, 2026-12-25)
   - Files: db/mongo/outbox.js, docs/SETUP.md, docs/WIRING.md, e2e/flows.test.js, e2e/harness.js, package.json, src/app.js, src/repositories/reviews.js, src/routes/reviews.js, tests/reviews/fakes.js, tests/reviews/reviews.test.js, tests/worker/notifications.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Deliver 2/4: remove dead code safely (t_952a4c9c, 2026-12-25)
+  - Files: docs/DEADCODE.md, src/bookings/validation.js, src/config/index.js, src/events/validation.js, src/repositories/events.js, src/repositories/reviews.js, src/reviews/validation.js, src/workers/holds.js
+  - Verified by the factory: checks passed and reviewed before merge

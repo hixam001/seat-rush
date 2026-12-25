@@ -82,4 +82,4 @@ function validateEventId(raw) {
   return n;
 }
 
-module.exports = { validateSearch, validateEventId, DEFAULT_LIMIT, MAX_LIMIT, DEFAULT_RADIUS_KM, MAX_RADIUS_KM };
+module.exports = { validateSearch, validateEventId };

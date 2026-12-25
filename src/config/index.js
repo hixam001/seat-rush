@@ -158,4 +158,4 @@ function buildConfig(envVars = process.env) {
 // Validate the real environment once at require time.
 const config = buildConfig(process.env);
 
-module.exports = { config, buildConfig, DEFAULTS, REQUIRED };
+module.exports = { config, buildConfig, REQUIRED };

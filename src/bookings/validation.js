@@ -86,5 +86,5 @@ function validatePaymentRequest(body) {
 }
 
 module.exports = {
-  validateSeatQuery, validateBookingRequest, validateBookingId, validatePaymentRequest, PAYMENT_METHODS, SEATS_DEFAULT_LIMIT, SEATS_MAX_LIMIT,
+  validateSeatQuery, validateBookingRequest, validateBookingId, validatePaymentRequest,
 };

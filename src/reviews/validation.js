@@ -76,4 +76,4 @@ function validateReviewId(raw) {
   return raw.toLowerCase();
 }
 
-module.exports = { validateReviewInput, validateReviewQuery, validateReviewId, DEFAULT_LIMIT, MAX_LIMIT };
+module.exports = { validateReviewInput, validateReviewQuery, validateReviewId };
