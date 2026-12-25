@@ -33,4 +33,4 @@ function startHoldSweeper({ bookings, intervalMs = DEFAULT_INTERVAL_MS, logger }
   return { stop: () => clearInterval(timer), tick };
 }
 
-module.exports = { startHoldSweeper, DEFAULT_INTERVAL_MS };
+module.exports = { startHoldSweeper };

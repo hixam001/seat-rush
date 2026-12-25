@@ -134,4 +134,4 @@ function createEventsRepo({ mongoDb, pool }) {
   return { search, findById, availability };
 }
 
-module.exports = { createEventsRepo, buildSearchQuery, toSummary, toDetail, mapMongoError, normalizeCity };
+module.exports = { createEventsRepo, buildSearchQuery, mapMongoError, normalizeCity };

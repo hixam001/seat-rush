@@ -190,4 +190,4 @@ function createReviewsRepo({ mongoDb, pool, now = () => new Date(), logger }) {
   return { create, createForEvent, list, findById, remove };
 }
 
-module.exports = { createReviewsRepo, toReview, buildFilter };
+module.exports = { createReviewsRepo };
