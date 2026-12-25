@@ -10,7 +10,7 @@ const globals = require('globals');
 
 module.exports = [
   {
-    ignores: ['node_modules/', 'coverage/'],
+    ignores: ['node_modules/', 'coverage/', '.worktrees/'],
   },
   js.configs.recommended,
   {
@@ -36,6 +36,27 @@ module.exports = [
       ecmaVersion: 2022,
       sourceType: 'module',
       globals: {
+        ...globals.browser,
+      },
+    },
+  },
+  {
+    // Web frontend: ES modules running in the browser.
+    files: ['public/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: {
+        ...globals.browser,
+      },
+    },
+  },
+  {
+    // Browser tests run in Node but pass callbacks into the page.
+    files: ['e2e/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
         ...globals.browser,
       },
     },

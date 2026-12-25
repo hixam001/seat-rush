@@ -140,3 +140,9 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] Seed-only demo logins for customer, organizer, admin, box_office (t_65667e62, 2026-12-25)
   - Files: README.md, db/mongo/seed.js, db/postgres/seed.sql, docs/SETUP.md, tests/seed/demo-logins.test.js
   - Verified by the factory: checks passed and reviewed before merge
+
+## Web frontend
+- Static single-page app for every user flow, served by Express (`public/`, `/ui`), plus a browser concurrency demo.
+- `TextArea` component and trusted-HTML table columns in `web/components/`.
+- Browser tests in `e2e/ui.test.js`; `tests/ui/api-messages.test.js`.
+- Endpoints added on `dev`: `GET /bookings`, `GET /organizer/events`, `GET /admin/staff`, `GET /admin/reports/daily-sales`.

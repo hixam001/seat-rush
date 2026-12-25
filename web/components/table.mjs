@@ -2,7 +2,8 @@ import { attrs, escapeHtml } from './html.mjs';
 
 /**
  * Data table with a caption, column header cells (scope="col") and an
- * optional row header column (scope="row"). Columns: { key, label, numeric }.
+ * optional row header column (scope="row"). Columns: { key, label, numeric, html }.
+ * A column marked `html` holds trusted component output and is not escaped.
  * The wrapper scrolls on its own so the page never scrolls sideways; it is
  * focusable and labelled so keyboard users can scroll it too.
  */
@@ -18,7 +19,7 @@ export function Table({ id, caption, columns, rows, rowHeaderKey }) {
       const cells = columns
         .map((c) => {
           const cls = c.numeric ? 'num' : null;
-          const text = escapeHtml(row[c.key] ?? '');
+          const text = c.html ? String(row[c.key] ?? '') : escapeHtml(row[c.key] ?? '');
           return c.key === rowHeaderKey
             ? `<th${attrs({ scope: 'row', class: cls })}>${text}</th>`
             : `<td${attrs({ class: cls })}>${text}</td>`;

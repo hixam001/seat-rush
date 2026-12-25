@@ -25,7 +25,7 @@ passwords with `ALTER ROLE` after `npm run db:setup`.
 4. **Operator rehearsal:** run `npm run demo:dry-run`, then the lab query bank (`npm run lab:verify:postgres`, `lab:verify:mongo`) on the demo machine.
 
 ## 3. Decisions already made
-Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, transactional outbox, logic in PL/pgSQL, partition `audit_log` (not `bookings`), separate `lab_practice`, no UI, holds with expiry, demo modes behind `DEMO_MODE` (decided but not implemented). Rationale: `docs/DECISIONS.md`.
+Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, transactional outbox, logic in PL/pgSQL, partition `audit_log` (not `bookings`), separate `lab_practice`, static web frontend served by Express (ADR-013), holds with expiry, demo modes behind `DEMO_MODE` (decided but not implemented). Rationale: `docs/DECISIONS.md`.
 
 ## 4. Open questions ([DECIDE])
 Settled by the code (see `docs/DECISIONS.md` ADR-012): standalone local MongoDB, custom Node load scripts, `409 SEAT_UNAVAILABLE` for re-requesting held seats.

@@ -39,6 +39,24 @@ export function Field({ id, label, type = 'text', name = id, value = '', hint, e
   return `<div class="field">${labelled(id, label, required)}${hintHtml}${input}${errorHtml}</div>`;
 }
 
+/** Multi-line input with the same label, hint and error wiring as Field. */
+export function TextArea({ id, label, name = id, value = '', hint, error, required = false, maxLength, rows = 4 }) {
+  if (!id || !label) throw new Error('TextArea needs an id and a visible label');
+  const { hintId, errorId, describedBy } = described(id, hint, error);
+  const { hintHtml, errorHtml } = messages(hintId, hint, errorId, error);
+  const area = `<textarea${attrs({
+    class: 'field__control',
+    id,
+    name,
+    rows,
+    required,
+    maxlength: maxLength,
+    'aria-describedby': describedBy,
+    'aria-invalid': error ? 'true' : null,
+  })}>${escapeHtml(value)}</textarea>`;
+  return `<div class="field">${labelled(id, label, required)}${hintHtml}${area}${errorHtml}</div>`;
+}
+
 /** Native select with the same label, hint and error wiring as Field. */
 export function Select({ id, label, name = id, options, selected, hint, error, required = false }) {
   if (!id || !label) throw new Error('Select needs an id and a visible label');

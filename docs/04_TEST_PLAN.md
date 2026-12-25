@@ -66,8 +66,11 @@ Defined in `docs/LOAD_TEST_PLAN.md` (L1–L8). A load test counts as passed only
 ## Suggested minimal automation
 Implemented: `node --test`. T1–T10 live in `tests/integration/api.test.js`, D1–D5 in `tests/db/postgres.test.js`, D6/D7 in `tests/integration/plans.test.js`; run them with `npm run test:integration`. (There is no separate race script; T3 is a test.) Do not add a heavy framework.
 
+## Browser tests
+`npm run e2e` includes `e2e/ui.test.js`: every screen against a throwaway PostgreSQL cluster and scratch MongoDB database, with axe accessibility and no-sideways-scroll checks. It needs Chromium (`npx playwright install chromium`, or set `SEATRUSH_E2E_CHROMIUM` to a `chrome-headless-shell` binary).
+
 ## Known limitations
-Single machine: PostgreSQL, MongoDB, API and load generator share CPU, so absolute throughput numbers are not meaningful; compare before/after runs only. Payment is simulated. No browser or UI testing. Do not claim production readiness from this checklist.
+Single machine: PostgreSQL, MongoDB, API and load generator share CPU, so absolute throughput numbers are not meaningful; compare before/after runs only. Payment is simulated. Browser coverage is Chromium only. Do not claim production readiness from this checklist.
 
 ---
 

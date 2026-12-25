@@ -1,6 +1,6 @@
 # Design system: SeatRush
 
-> Status: v0.1. SeatRush ships as a REST API (`docs/05_APP_FLOW.md`: "SeatRush has **no web UI**"). This document and the component kit in `web/` are the shared base for any screen tickets that come later. Nothing here changes API behaviour. Tokens: `web/styles/tokens.css`. Components: `web/components/`. Internal kit page: `npm run ui:kit`, then open `http://127.0.0.1:4173/kit/`.
+> Status: v0.1. This document and the component kit in `web/` are the shared base of the web frontend in `public/` (served under `/ui`). Nothing here changes API behaviour. Tokens: `web/styles/tokens.css`. Components: `web/components/`. Internal kit page: `npm run ui:kit`, then open `http://127.0.0.1:4173/kit/`.
 
 ## 1. Users
 Taken from `docs/06_PRD.md` §4 and the roles in `docs/02_API_CONTRACT.md`.
@@ -21,7 +21,7 @@ From `docs/05_APP_FLOW.md` §2. Layouts for each are in §6.
 - **C. Manage bookings and review**: view a booking, cancel it, review an attended event, read reviews.
 - **D. Organizer dashboard**: sales from PostgreSQL plus ratings from MongoDB for one event.
 - **E. Error recovery and operations**: outages and stuck outbox, operator-only.
-- **F. Concurrency demo**: operator runs load scripts; command line only.
+- **F. Concurrency demo**: the `#/demo` screen, or the load scripts on the command line.
 
 ## 3. Tokens
 Every colour, size and spacing value lives in `web/styles/tokens.css` as a CSS custom property. Components and screens never write a raw colour, length or duration; `tests/ui/kit.test.js` fails if `components.css` does.
@@ -140,7 +140,7 @@ Content order is the order in the DOM, top to bottom. All screens sit inside `Sh
 Operator-only, command line (`psql`, npm scripts). No screen. Screens reflect outages through the states above: `503` ErrorState with "Try again", MongoDB-only failures degrade the affected panel and keep the rest of the page.
 
 ### Flow F: Concurrency demo
-Operator-only, command line (`npm run load:*`). No screen is planned; `/demo/bookings` is not implemented.
+`#/demo` sends simultaneous `POST /bookings` for the same seats and reports winners, failures and a double-sale check. Load scripts (`npm run load:*`) remain; `/demo/bookings` is not implemented.
 
 ## 7. Browser tests
 `ui-e2e/kit.spec.js` opens the kit at 390, 768 and 1280 px, runs `@axe-core/playwright` expecting zero violations, checks there is no horizontal overflow, tabs through every control in order, and checks the dialog and toast. Run with `npm run test:ui`. It uses the dev dependencies `@playwright/test` and `@axe-core/playwright`; install the browser once with `npx playwright install chromium`. It is not part of `npm test`. Node unit tests in `tests/ui/` cover Field, Select, ChoiceGroup, Table and Dialog (labels, keyboard, focus) and token use, and run with `npm test`.

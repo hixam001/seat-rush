@@ -1,6 +1,6 @@
 # Application Flow: SeatRush
 
-> Status: v0.1, matches the code and `docs/02_API_CONTRACT.md`. SeatRush has **no web UI**. "Screens" are API endpoints and command-line entry points; users interact through an API client (curl, Postman), `psql`, `mongosh`/Compass, and npm scripts.
+> Status: v0.1, matches the code and `docs/02_API_CONTRACT.md`. SeatRush has a web frontend at `http://localhost:3000` (screens below) over the same REST API; an API client (curl, Postman), `psql`, `mongosh`/Compass and npm scripts also work.
 
 ## 1. Entry points
 | Entry | How | Notes |
@@ -11,7 +11,21 @@
 | npm scripts | `db:setup`, `db:seed`, `load:*` | Setup and load tests |
 | Outbox worker | `npm run worker` | Background process, no user input |
 | Hold sweeper | Starts with the API (`npm start`) | Calls `release_expired_holds()` every 30 s |
-| Deep links, OAuth, search engines, marketing | Not applicable | No UI, no social login |
+| Web frontend | `http://localhost:3000/#/events` | Static files from `public/` |
+| OAuth, search engines, marketing | Not applicable | No social login |
+
+### Web screens
+| Screen | Hash route | API used |
+|---|---|---|
+| Register, sign in, profile, sign out | `#/register`, `#/sign-in`, `#/account` | `/auth/register`, `/auth/login`, `/auth/me`, `/auth/logout` |
+| Event search | `#/events` | `GET /events` |
+| Event detail | `#/events/{id}` | `GET /events/{id}` |
+| Seat selection and hold | `#/events/{id}/book` | `GET /events/{id}/seats`, `POST /bookings` |
+| My bookings, booking detail, pay, cancel | `#/bookings`, `#/bookings/{id}` | `GET /bookings`, `GET /bookings/{id}`, `POST .../pay`, `POST .../cancel` |
+| Reviews (inside event detail) | `#/events/{id}` | `GET /reviews`, `POST /events/{id}/reviews`, `DELETE /reviews/{id}` |
+| Organizer events and dashboard | `#/organizer`, `#/organizer/{id}` | `GET /organizer/events`, `.../dashboard` |
+| Admin staff and daily sales | `#/admin` | `GET /admin/staff`, `GET /admin/reports/daily-sales` |
+| Concurrency demo | `#/demo` | `POST /bookings`, seat map, `/auth/register`, `/auth/login` |
 
 ## 2. Core user flows
 
