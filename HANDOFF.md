@@ -40,7 +40,7 @@ Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, tra
 
 ## 5. Gotchas
 - MongoDB transactions need a replica set; standalone `mongod` fails.
-- Set `MONGO_DB` (for example `seatrush`) for `load:prepare` through `load:verify`. If it is unset, `load:L8` drains the outbox into a throwaway database that is then dropped, and `load:verify` fails on the "Mongo snapshots = PG bookings" checks.
+- Set `MONGO_DB` (for example `seatrush`) for `load:prepare` through `load:verify`: in `.env` for `load:prepare`, `load:L1`..`L3` and `load:verify`, and **exported** for `load:L4`..`L8` (`scripts/stack.js` does not read `.env`); use the same value in both. If it is unset, `load:L8` drains the outbox into a throwaway database that is then dropped, and `load:verify` fails on the "Mongo snapshots = PG bookings" checks.
 - Run `npm run test:integration` with `MONGO_DB` **unset** (throwaway Mongo database). When it points at a long-lived database that holds snapshots from an earlier PostgreSQL reset, T9 counts stale timeline entries and fails.
 - The `naive` demo needs the unique index dropped (`loadtest/sql/drop_safety_net.sql`) and a short artificial delay; restore it afterwards.
 - Use database time (`now()`) for hold expiry, not application time.
@@ -52,13 +52,17 @@ Polyglot split, PostgreSQL as truth, pessimistic locking with ordered locks, tra
 Lab manuals: due 23-Dec-2026, 11:59 pm, Word `.docx` only, strict file naming, UIT lab manual front page, no screenshots, no database files. This is separate from the project.
 
 ## 7. How to resume
+Works with password authentication. Everything below reads **exported** variables (exports win over `.env`);
+`psql` takes its password from `PGPASSWORD` or `~/.pgpass`.
 ```bash
 npm ci
-export PG_DATABASE=seatrush_it PG_USER=postgres PG_PASSWORD=<postgres password> MONGO_URI=mongodb://localhost:27017 MONGO_DB=seatrush JWT_SECRET=<random 32+ bytes>
+export PGPASSWORD=<postgres password>  # psql in db:setup/db:seed, load:prepare (SEATRUSH_SETUP_PG_USER, default postgres)
+export PG_DATABASE=seatrush_it PG_USER=postgres PG_PASSWORD="$PGPASSWORD" MONGO_URI=mongodb://localhost:27017 \
+  MONGO_DB=seatrush JWT_SECRET=<random 32+ bytes>
 npm run db:setup                       # creates the database if missing, applies db/postgres/*.sql
 npm run lint && npm test               # unit tests; integration files skip without SEATRUSH_REQUIRE_DB
-npm run test:integration               # T1-T10, D1-D7 against the real databases (also seeds PostgreSQL)
-npm run load:prepare                   # then load:L1..L3 as seatrush_app, load:L4..L8, load:verify
+env -u MONGO_DB npm run test:integration   # T1-T10, D1-D7; MONGO_DB unset on purpose (section 5); seeds PostgreSQL
+npm run load:prepare                   # then load:L1..L8 and load:verify, with MONGO_DB exported (section 5)
 npm run demo:dry-run                   # whole demo, exit 1 on any failed step
 ```
 Fixture rows need a role that may insert events (`postgres` or `seatrush_admin`); the API itself runs as `seatrush_app`. `load:L8`, T9 and the dry run drain the **whole** outbox into `MONGO_DB` (like the real worker), so do not point them at a database whose outbox another worker drains into a different Mongo database. Read `docs/01_SRD.md`, `docs/03_DATA_MODEL.md` and `docs/ARCHITECTURE.md` for design. Keep docs and code in sync: change the contract and data model first, then the code, then `CHANGELOG.md`.

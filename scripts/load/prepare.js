@@ -13,6 +13,9 @@
  * Previous load-test events are marked 'completed'. The schema is applied
  * from db/postgres/ only if it is missing. Nothing outside the load-test
  * rows is modified.
+ * PostgreSQL: connects as SEATRUSH_SETUP_PG_USER (default postgres) with
+ * PGPASSWORD or ~/.pgpass; host, port and database come from .env / src/config.
+ * MongoDB: MONGO_URI / MONGO_DB from .env (src/config).
  */
 
 const fs = require('node:fs');
@@ -20,7 +23,7 @@ const path = require('node:path');
 const bcrypt = require('bcryptjs');
 const { createTokenService } = require('../../src/auth/tokens');
 const { ensureCollections } = require('../../db/mongo/collections');
-const { loadConfig, connect, writeState, run } = require('./lib');
+const { loadConfig, adminConfig, connect, writeState, run } = require('./lib');
 const { USERS, L1, L2, L3 } = require('./scenarios');
 
 const TITLE_PREFIX = 'LOADTEST';
@@ -86,7 +89,8 @@ async function createEvent(client, { venueId, organizerId, label, seatIds, stamp
 
 async function main() {
   const config = loadConfig();
-  const conn = await connect(config);
+  // Fixture rows (events, venues, seats) need the admin setup user, not PG_USER.
+  const conn = await connect(adminConfig(config));
   try {
     const applied = await ensureSchema(conn.pool);
     await ensureCollections(conn.mongoDb);

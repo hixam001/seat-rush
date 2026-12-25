@@ -11,7 +11,7 @@
 ## Setup (shared)
 1. Start PostgreSQL and MongoDB, then `npm run db:setup` and `npm run db:seed`.
 2. The load scripts start the API in-process with a fixed `PG_POOL_MAX` (state it in every result). There is no `DEMO_MODE` (not implemented).
-3. `npm run load:prepare` creates the L1–L3 fixtures and test users with ready-made tokens (generated with `JWT_SECRET`, so no bcrypt login cost). `PG_PASSWORD` must be non-empty even when PostgreSQL uses trust auth, because config validation requires it.
+3. `npm run load:prepare` (reads `.env`; connects to PostgreSQL as `SEATRUSH_SETUP_PG_USER`, default `postgres`, with `PGPASSWORD` or `~/.pgpass`; exact command sequence in `docs/SETUP.md` section 5) creates the L1–L3 fixtures and test users with ready-made tokens (generated with `JWT_SECRET`, so no bcrypt login cost). `PG_PASSWORD` must be non-empty even when PostgreSQL uses trust auth, because config validation requires it.
 4. Run the scenario, then run its verification queries. Reset with `load:prepare` before the next run.
 
 ## Metrics to record every run

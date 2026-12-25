@@ -35,7 +35,8 @@ SeatRush is an event-ticketing backend built for the *Advanced Database Manageme
 | [`HANDOFF.md`](HANDOFF.md) | Current state, next steps, open questions |
 
 ## Quick start
-Prerequisites: Node.js 20+, PostgreSQL 15+ (server and `psql`), MongoDB 6+ (a standalone server is enough).
+Prerequisites: Node.js 20+, PostgreSQL 15+ (server and `psql`), MongoDB 6+ (a standalone server is enough) and
+`mongosh` (required by `npm run lab:seed:mongo` and `lab:verify:mongo`).
 
 ```bash
 git clone https://github.com/hixam001/seat-rush.git && cd seat-rush
@@ -46,7 +47,7 @@ export PGPASSWORD=<password of the postgres admin user>   # or use ~/.pgpass
 npm run db:setup          # creates PG_DATABASE (default seatrush), schema, functions, triggers, views, roles
 psql -h localhost -U postgres -d seatrush \
   -c "ALTER ROLE seatrush_app PASSWORD '<same value as PG_PASSWORD in .env>'"
-npm run db:seed           # PostgreSQL seed, then MongoDB collections, indexes, seed and lab_practice data
+npm run db:seed           # PostgreSQL seed, then MongoDB collections, indexes, seed and MongoDB lab_practice data
 
 npm start                 # API on http://localhost:3000 (same as npm run dev)
 npm run worker            # outbox worker, in a second terminal
@@ -57,6 +58,29 @@ npm run worker            # outbox worker, in a second terminal
 from the defaults, and use the same values in the `psql` commands. `JWT_SECRET` must be a long random string, e.g.
 `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. `npm run db:seed` resets the seed data
 in `PG_DATABASE` and `MONGO_DB` and rebuilds the MongoDB database `MONGO_LAB_DB` (default `lab_practice`).
+`db:seed` does **not** create the PostgreSQL `lab_practice` schema; `npm run lab:seed:postgres` does.
+
+### Lab practice (examiner queries)
+```bash
+npm run lab:seed:postgres     # creates schema lab_practice in PG_DATABASE (psql as SEATRUSH_SETUP_PG_USER, default postgres)
+npm run lab:verify:postgres   # runs all 13 PostgreSQL lab files
+npm run lab:seed:mongo        # mongosh: loads the MongoDB database lab_practice
+npm run lab:verify:mongo      # mongosh (Lab 12 with node): runs the MongoDB lab files
+```
+The `lab:*:postgres` scripts read `PG_HOST`, `PG_PORT` and `PG_DATABASE` from `.env`, but connect as
+`LAB_PG_USER`, else `SEATRUSH_SETUP_PG_USER`, else `postgres` (never `PG_USER`: `seatrush_app` cannot create the schema
+or the Lab 6 roles), with the password from `LAB_PG_PASSWORD`, `PGPASSWORD` or `~/.pgpass`. Re-run
+`lab:seed:mongo` before `lab:verify:mongo` after any `db:seed`, which writes a different dataset to `lab_practice`.
+
+### Which commands read `.env`
+| Command | Reads `.env` | Needs exported variables |
+|---|---|---|
+| `npm start`, `dev`, `worker`, `db:mongo`, `load:prepare`, `load:L1`..`L3`, `load:verify` | yes (dotenv, `src/config`) | `load:prepare` also `PGPASSWORD` (it connects as `SEATRUSH_SETUP_PG_USER`, default `postgres`) |
+| `lab:*` | yes (sourced by the shell script) | `PGPASSWORD` (or `LAB_PG_PASSWORD`) for PostgreSQL |
+| `db:setup`, `db:seed` (`psql` part) | no | `PGPASSWORD`; `PG_HOST`, `PG_PORT`, `PG_DATABASE` if not the defaults |
+| `load:L4`..`L8`, `demo:dry-run`, `test:integration`, `test:db` (`scripts/stack.js`, `tests/db`) | no | `PGPASSWORD` or `PG_USER`/`PG_PASSWORD` (default user `postgres`), `MONGO_DB`; `PG_HOST`, `PG_PORT`, `PG_DATABASE` if not the defaults |
+
+`psql` never reads `.env`: it takes the password from `PGPASSWORD` or `~/.pgpass`.
 
 ### Try the flows
 All paths are under `/api/v1` (also `/api`). There is no `/health`; `GET /api/v1/events` is the liveness check.
