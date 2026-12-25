@@ -61,7 +61,7 @@ Defined in `docs/LOAD_TEST_PLAN.md` (L1–L8). A load test counts as passed only
 - [ ] Stop MongoDB and confirm graceful degradation, then restart it.
 - [x] Confirm outbox backlog is zero and PostgreSQL vs MongoDB counts match (L8, `load:verify`, 2026-12-24).
 - [ ] Confirm `lab_practice` queries run in `psql` and `mongosh`.
-- [ ] Confirm no secrets are committed. (`DEMO_MODE` is **not implemented**: config parses it, but no route uses it and there is no `/demo/bookings`.)
+- [ ] Confirm no secrets are committed. (`DEMO_MODE` must be off outside local demos; there is no `/demo/bookings`.)
 
 ## Suggested minimal automation
 Implemented: `node --test`. T1–T10 live in `tests/integration/api.test.js`, D1–D5 in `tests/db/postgres.test.js`, D6/D7 in `tests/integration/plans.test.js`; run them with `npm run test:integration`. (There is no separate race script; T3 is a test.) Do not add a heavy framework.

@@ -32,3 +32,18 @@
 @media (min-width: 1280px) {
   .figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Under the hood mode */
+.hood { margin-top: var(--space-7); padding: var(--space-4); border: var(--size-border) solid var(--color-border-subtle); border-radius: var(--radius-md); }
+.hood summary { cursor: pointer; font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
+.steps { padding-inline-start: var(--space-5); }
+.step code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-size-sm); }
+.step p { margin: var(--space-1) 0; overflow-wrap: anywhere; }
+.db { font-weight: var(--font-weight-bold); margin-inline-end: var(--space-3); }
+.race { padding-inline-start: var(--space-5); }
+.race li { margin-bottom: var(--space-3); overflow-wrap: anywhere; }
+.race__track { display: block; position: relative; height: var(--space-3); background: var(--color-surface); }
+.race__wait, .race__run { position: absolute; top: 0; bottom: 0; left: 0; width: 0; }
+.race__wait { background: var(--color-border-subtle); }
+.race__run { background: var(--color-text-muted); min-width: var(--size-border); }
+.race__run--won { background: var(--color-success); }

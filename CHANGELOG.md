@@ -3,6 +3,9 @@
 All notable changes to SeatRush are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Under the hood mode (`DEMO_MODE=true`): query trace panel, live view of both databases and a race timeline
+
 ### Delivery
 - **Delivery complete (stages 1-4, 2026-12-25).** Stage 1 wire-up + e2e (#16), stage 2 dead code removal (#17),
   stage 3 MongoDB review indexes (#18), stage 4 final verification and handover (`docs/HANDOVER.md`)

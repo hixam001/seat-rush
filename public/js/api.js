@@ -39,9 +39,10 @@ export const session = {
 
 /**
  * Call the API. `token` overrides the signed-in token (null sends none).
+ * In demo mode `onTrace(id)` receives the id of this request's database trace.
  * Resolves with the JSON body (null for 204); rejects with a ClientError.
  */
-export async function request(method, path, { body, query, token } = {}) {
+export async function request(method, path, { body, query, token, onTrace } = {}) {
   const current = session.get();
   const bearer = token === undefined ? current && current.token : token;
   const headers = { accept: 'application/json' };
@@ -57,6 +58,11 @@ export async function request(method, path, { body, query, token } = {}) {
     res = await fetch(`/api/v1${path}${search ? `?${search}` : ''}`, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     });
+    const traceId = res.headers.get('x-demo-trace');
+    if (traceId) {
+      onTrace?.(traceId);
+      globalThis.dispatchEvent?.(new CustomEvent('seatrush:trace', { detail: traceId }));
+    }
     const text = await res.text();
     data = text ? JSON.parse(text) : null;
   } catch {
