@@ -126,6 +126,22 @@ describe('MongoDB database layer', () => {
     assert.ok(winningStages(act.queryPlanner.winningPlan).includes('IXSCAN'));
   });
 
+  dbTest('review duplicate check and GET /reviews sorts run on indexes (docs/PERFORMANCE.md)', async () => {
+    const rev = db.collection('reviews');
+    const sort = { createdAt: -1, _id: -1 };
+    const stagesOf = async (cur) => {
+      const wp = (await cur.explain('executionStats')).queryPlanner.winningPlan;
+      return winningStages(wp.queryPlan || wp);
+    };
+    const dup = await stagesOf(rev.find({ $or: [{ pgBookingId: 987654321 }, { pgEventId: 12, pgUserId: 987654321 }] }).limit(1));
+    assert.ok(!dup.includes('COLLSCAN'), `duplicate check: ${dup}`);
+    for (const filter of [{}, { pgEventId: 12 }, { pgUserId: 7 }]) {
+      const stages = await stagesOf(rev.find(filter).sort(sort).limit(20));
+      assert.ok(stages.includes('IXSCAN') && !stages.includes('SORT') && !stages.includes('COLLSCAN'),
+        `${JSON.stringify(filter)}: ${stages}`);
+    }
+  });
+
   dbTest('validators reject bad documents and unique indexes reject duplicates', async () => {
     const now = new Date();
     await assert.rejects(db.collection('reviews').insertOne({ pgEventId: 12, pgUserId: 99999, userName: 'X', rating: 6, createdAt: now }), { code: 121 });
