@@ -106,6 +106,12 @@ const COLLECTIONS = {
       { key: { pgEventId: 1, pgUserId: 1 }, name: 'uq_event_user', unique: true },
       { key: { pgEventId: 1, createdAt: -1 }, name: 'event_createdAt' },
       { key: { pgEventId: 1, rating: 1 }, name: 'event_rating' },
+      // Performance pass (docs/PERFORMANCE.md): the duplicate-review check ($or on
+      // pgBookingId) and the GET /reviews sort { createdAt:-1, _id:-1 } use these.
+      { key: { pgBookingId: 1 }, name: 'pgBookingId' },
+      { key: { pgEventId: 1, createdAt: -1, _id: -1 }, name: 'event_createdAt_id' },
+      { key: { pgUserId: 1, createdAt: -1, _id: -1 }, name: 'user_createdAt_id' },
+      { key: { createdAt: -1, _id: -1 }, name: 'createdAt_id' },
     ],
   },
 

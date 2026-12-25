@@ -133,7 +133,7 @@ Embedded, flexible event description. One document per PostgreSQL event.
 | `replies[]` | Embedded `{ by, text, at }` (organizer replies) |
 | `helpfulVotes`, `createdAt` | |
 
-Indexes: unique `{ pgEventId:1, pgUserId:1 }`; `{ pgEventId:1, createdAt:-1 }`; `{ pgEventId:1, rating:1 }`.
+Indexes: unique `{ pgEventId:1, pgUserId:1 }`; `{ pgEventId:1, createdAt:-1 }`; `{ pgEventId:1, rating:1 }`; `{ pgBookingId:1 }` (duplicate-review check); `{ pgEventId:1, createdAt:-1, _id:-1 }`, `{ pgUserId:1, createdAt:-1, _id:-1 }` and `{ createdAt:-1, _id:-1 }` (sort-free `GET /reviews` and dashboard recent reviews, see docs/PERFORMANCE.md).
 
 ## `activity_logs`
 `{ ts, sessionId, pgUserId?, type, pgEventId?, meta{} }` with `type` in `view_event`, `search`, `seat_hold`, `checkout_start`, `booking_confirmed`. Append-only, high volume. Indexes: `{ ts:-1 }`; `{ pgEventId:1, type:1, ts:-1 }`; TTL on `ts` (30 days, [DECIDE] retention).
