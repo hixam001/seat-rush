@@ -42,7 +42,9 @@
     "test:api:dashboard": "node --test tests/dashboard/",
     "test:worker": "node --test tests/worker/",
     "demo:dry-run": "node scripts/demo-dry-run.js",
-    "e2e": "node --test --test-concurrency=1 e2e/"
+    "e2e": "node --test --test-concurrency=1 e2e/",
+    "ui:kit": "node scripts/ui-kit-server.js",
+    "test:ui": "playwright test -c ui-e2e/playwright.config.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

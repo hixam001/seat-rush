@@ -30,6 +30,27 @@ module.exports = [
     },
   },
   {
+    // Browser component kit: ES modules running in the browser.
+    files: ['web/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: {
+        ...globals.browser,
+      },
+    },
+  },
+  {
+    // Playwright specs run in Node but pass callbacks into the browser.
+    files: ['ui-e2e/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+  },
+  {
     // Test files may use test-runner globals and console freely.
     files: ['tests/**/*.js'],
     languageOptions: {
