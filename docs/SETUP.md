@@ -44,6 +44,12 @@ There is no health endpoint (`/health` is **not implemented**). Check with `curl
 
 `PG_PASSWORD` and `JWT_SECRET` must be non-empty (config validation), even with trust auth.
 
+## End-to-end tests
+`npm run e2e` needs `initdb`/`pg_ctl`/`psql` (PostgreSQL server binaries, found via `pg_config --bindir`, PATH or
+`SEATRUSH_E2E_PG_BINDIR`) and a MongoDB server at `SEATRUSH_E2E_MONGO_URI` (default `mongodb://127.0.0.1:27017`).
+It creates a throwaway PostgreSQL cluster in a temp directory and a scratch MongoDB database `seatrush_e2e_<tag>`,
+removes both afterwards, and never reads `.env` values for its databases. See `docs/WIRING.md`.
+
 ## 5. Load tests
 ```bash
 npm run load:prepare

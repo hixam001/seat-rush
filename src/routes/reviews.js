@@ -2,6 +2,8 @@
 
 /**
  * Reviews endpoints (docs/02_API_CONTRACT.md, reviews section):
+ *   POST   /events/:eventId/reviews  auth, caller has a confirmed booking for the event
+ *                               201 review · 400 · 401 · 403 · 404 · 409 ALREADY_REVIEWED
  *   POST   /reviews/:bookingId  auth, booking owner, confirmed booking
  *                               201 review · 400 · 401 · 403 · 404 · 409 ALREADY_REVIEWED
  *   GET    /reviews             (public) 200 { items, page, limit, total } · 400
@@ -14,6 +16,7 @@ const express = require('express');
 const { ApiError } = require('../errors/codes');
 const { requireAuth } = require('../middleware/auth');
 const { validateBookingId } = require('../bookings/validation');
+const { validateEventId } = require('../events/validation');
 const { validateReviewInput, validateReviewQuery, validateReviewId } = require('../reviews/validation');
 
 function wrap(fn) {
@@ -55,4 +58,18 @@ function createReviewsRouter({ reviews, tokens }) {
   return router;
 }
 
-module.exports = { createReviewsRouter };
+/** Mounted at /events/:eventId/reviews (documented contract path). */
+function createEventReviewsRouter({ reviews, tokens }) {
+  const router = express.Router({ mergeParams: true });
+
+  router.post('/', requireAuth(tokens), wrap(async (req, res) => {
+    const eventId = validateEventId(req.params.eventId);
+    const input = validateReviewInput(req.body);
+    const review = await reviews.createForEvent({ eventId, userId: req.auth.userId, ...input });
+    res.status(201).json(review);
+  }));
+
+  return router;
+}
+
+module.exports = { createReviewsRouter, createEventReviewsRouter };

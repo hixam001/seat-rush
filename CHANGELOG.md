@@ -4,6 +4,10 @@ All notable changes to SeatRush are recorded here. Format follows [Keep a Change
 
 ## [Unreleased]
 ### Added
+- `POST /events/:eventId/reviews` (contract path; uses the caller's confirmed booking for the event). A new review
+  refreshes `event_catalog.rating`; the outbox worker creates a `notifications` document for `booking.confirmed`
+- `npm run e2e` (`e2e/`): starts a private PostgreSQL cluster, a scratch MongoDB database, `node src/app.js` and the
+  outbox worker, then runs flows A-D of `docs/05_APP_FLOW.md` over HTTP. Endpoint matrix in `docs/WIRING.md`
 - PostgreSQL schema, functions, triggers, views, roles, seed (`db/postgres/`); MongoDB collections, indexes, seed (`db/mongo/`)
 - API: auth, events, bookings, payments, reviews, organizer dashboard; outbox worker (`npm run worker`)
 - Load scripts L1-L8 and `load:verify` (`scripts/load/`); `lab_practice` datasets with solved lab queries
@@ -91,4 +95,7 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
   - Verified locally: lint, npm test, test:integration, load:L1-L8, load:verify, demo:dry-run all exit 0
 - [done] Final integration testing and documentation update (t_f1744985, 2026-12-24)
   - Files: .env.example, HANDOFF.md, docs/02_API_CONTRACT.md, docs/04_TEST_PLAN.md, docs/05_APP_FLOW.md, docs/06_PRD.md, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/LOAD_TEST_PLAN.md, docs/SECURITY.md, docs/SETUP.md, package.json, scripts/db-seed.sh, scripts/db-setup.sh, scripts/demo-dry-run.js, scripts/load/l4-serializable.js, scripts/load/l5-deadlock.js, scripts/load/l6-pool.js, scripts/load/l7-mongo-indexes.js, scripts/load/l8-consistency.js and 34 more
+  - Verified by the factory: checks passed and reviewed before merge
+- [done] Deliver 1/4: wire-up audit and API end-to-end tests (t_a3015907, 2026-12-25)
+  - Files: db/mongo/outbox.js, docs/SETUP.md, docs/WIRING.md, e2e/flows.test.js, e2e/harness.js, package.json, src/app.js, src/repositories/reviews.js, src/routes/reviews.js, tests/reviews/fakes.js, tests/reviews/reviews.test.js, tests/worker/notifications.test.js
   - Verified by the factory: checks passed and reviewed before merge

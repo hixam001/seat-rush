@@ -175,3 +175,43 @@ describe('GET and DELETE /reviews', () => {
     assert.equal((await call('DELETE', `/reviews/${id}`, { token: 'a1' })).status, 404);
   });
 });
+
+describe('POST /events/:eventId/reviews (contract path)', () => {
+  test('201 with the caller\'s confirmed booking for the event, then 409 ALREADY_REVIEWED', async (t) => {
+    const { call, pg, mongo } = await setup(t);
+    const res = await call('POST', '/events/12/reviews', { token: 'u7', body: good });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.eventId, 12);
+    assert.equal(res.body.rating, 5);
+    assert.equal(res.body.bookingId, 1);
+    assert.match(res.body.reviewId, /^[0-9a-f]{24}$/);
+    assert.equal(res.body.createdAt, '2027-02-15T09:00:00.000Z');
+    assert.equal(mongo.docs.length, 1);
+    assert.equal(pg.outbox.length, 1);
+    assert.deepEqual(mongo.catalog.get(12), { rating: { avg: 5, count: 1 } });
+    const other = await call('POST', '/events/12/reviews', { token: 'u8', body: { rating: 2, body: 'Too loud.' } });
+    assert.equal(other.status, 201);
+    assert.deepEqual(mongo.catalog.get(12), { rating: { avg: 3.5, count: 2 } });
+    const again = await call('POST', '/events/12/reviews', { token: 'u7', body: good });
+    assert.equal(again.status, 409);
+    assert.equal(again.body.error.code, 'ALREADY_REVIEWED');
+  });
+
+  test('400, 401, 403 and 404 paths', async (t) => {
+    const { call, mongo } = await setup(t);
+    const code = async (path, opts) => {
+      const r = await call('POST', path, opts);
+      return [r.status, r.body.error && r.body.error.code];
+    };
+    assert.deepEqual(await code('/events/12/reviews', { body: good }), [401, 'UNAUTHENTICATED']);
+    assert.deepEqual(await code('/events/12/reviews', { token: 'bad', body: good }), [401, 'UNAUTHENTICATED']);
+    assert.deepEqual(await code('/events/abc/reviews', { token: 'u7', body: good }), [400, 'VALIDATION_ERROR']);
+    assert.deepEqual(await code('/events/12/reviews', { token: 'u7', body: { rating: 9, body: 'x' } }),
+      [400, 'VALIDATION_ERROR']);
+    // u7 only has a pending booking for event 13; u9 has no booking for event 12.
+    assert.deepEqual(await code('/events/13/reviews', { token: 'u7', body: good }), [403, 'FORBIDDEN']);
+    assert.deepEqual(await code('/events/12/reviews', { token: 'u9', body: good }), [403, 'FORBIDDEN']);
+    assert.deepEqual(await code('/events/999/reviews', { token: 'u7', body: good }), [404, 'NOT_FOUND']);
+    assert.equal(mongo.docs.length, 0);
+  });
+});

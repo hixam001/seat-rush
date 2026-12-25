@@ -22,7 +22,29 @@ const STATUS_BY_TYPE = Object.freeze({
 const toDate = (v) => (v instanceof Date ? v : new Date(v));
 
 /**
- * Apply one PostgreSQL outbox row to `booking_snapshots`.
+ * docs/05_APP_FLOW.md Flow B step 6: a confirmed booking creates a
+ * `notifications` document for the customer. Keyed by outboxId, so a replay
+ * of the same outbox row never creates a second notification.
+ */
+async function notifyConfirmed(db, eventType, outboxId, pgBookingId, p, at) {
+  if (eventType !== 'booking.confirmed' || !p.user || p.user.pgUserId === undefined) return;
+  const pgUserId = Number(p.user.pgUserId);
+  const title = p.event && p.event.title ? ` for ${p.event.title}` : '';
+  await db.collection('notifications').updateOne(
+    { pgUserId, outboxId },
+    {
+      $setOnInsert: {
+        pgUserId, outboxId, pgBookingId, type: 'booking.confirmed',
+        message: `Your booking #${pgBookingId}${title} is confirmed.`, read: false, createdAt: at,
+      },
+    },
+    { upsert: true },
+  );
+}
+
+/**
+ * Apply one PostgreSQL outbox row to `booking_snapshots` (and, for
+ * booking.confirmed, `notifications`).
  *
  * @param {import('mongodb').Db} db
  * @param {{outboxId: number|string, eventType: string, payload: object, createdAt: Date|string}} row
@@ -52,6 +74,7 @@ async function applyOutboxEvent(db, row) {
   }
   if (p.total !== undefined) set.total = Number(p.total);
 
+  let applied;
   try {
     const res = await db.collection('booking_snapshots').updateOne(
       { pgBookingId, 'timeline.outboxId': { $ne: outboxId } },
@@ -62,13 +85,15 @@ async function applyOutboxEvent(db, row) {
       },
       { upsert: true },
     );
-    return { applied: res.modifiedCount + res.upsertedCount > 0 };
+    applied = res.modifiedCount + res.upsertedCount > 0;
   } catch (err) {
     // The filter missed because outboxId is already in the timeline, so the
     // upsert tried to insert a second doc and hit uq_pgBookingId: a replay.
-    if (err && err.code === 11000) return { applied: false };
-    throw err;
+    if (!(err && err.code === 11000)) throw err;
+    applied = false;
   }
+  await notifyConfirmed(db, row.eventType, outboxId, pgBookingId, p, at);
+  return { applied };
 }
 
 module.exports = { applyOutboxEvent, STATUS_BY_TYPE };
