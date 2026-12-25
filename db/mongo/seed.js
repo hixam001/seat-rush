@@ -43,8 +43,8 @@ const ATTRIBUTES = {
 };
 function pickFixed(n, arr) { return arr[n % arr.length]; }
 
-/** Demo organizer (pg user 5002) owns event 140, as in db/postgres/seed.sql. */
-const DEMO_ORGANIZER_EVENTS = { 140: 5002 };
+/** Demo organizer (pg user 4998) owns event 140, as in db/postgres/seed.sql. */
+const DEMO_ORGANIZER_EVENTS = { 140: 4998 };
 
 /** One event_catalog document per PostgreSQL event. */
 function catalogDocs(now) {

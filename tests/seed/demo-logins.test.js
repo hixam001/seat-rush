@@ -37,8 +37,8 @@ test('seed.sql demo hashes match the password documented in docs/SETUP.md', () =
   const maxGen = Number(/FROM generate_series\(1, (\d+)\) g CROSS JOIN np/.exec(seed)[1]);
   const setval = Number(/'seatrush\.users','user_id'\),(\d+),/.exec(seed)[1]);
   for (const id of ids) assert.ok(id > maxGen && id <= setval, `user_id ${id} out of range`);
-  assert.match(seed, /UPDATE events SET organizer_id = 5002 WHERE event_id = 140;/);
-  assert.match(read('db/mongo/seed.js'), /140: 5002/);
+  assert.match(seed, /UPDATE events SET organizer_id = 4998 WHERE event_id = 140;/);
+  assert.match(read('db/mongo/seed.js'), /140: 4998/);
 });
 
 test('demo emails appear only in seed.sql among db/postgres, e2e/harness.js and src/', () => {

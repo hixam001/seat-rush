@@ -20,14 +20,14 @@ SELECT g,
   CASE WHEN g = 1 THEN 'admin' WHEN g <= 16 THEN 'organizer' WHEN g <= 26 THEN 'box_office' ELSE 'customer' END,
   CASE WHEN g IN (1, 101) THEN 'Lahore' WHEN g = 2 THEN 'Karachi' ELSE np.ct[1 + ((g * 3) % 8)] END,
   TIMESTAMPTZ '2026-01-15 09:00:00+00' + ((g % 320) || ' days')::INTERVAL
-FROM generate_series(1, 5000) g CROSS JOIN np;
+FROM generate_series(1, 4996) g CROSS JOIN np;
 
--- Demo logins (LOCAL USE ONLY, see docs/SETUP.md). Password for all four: SeatRushDemo!2026
+-- Demo logins take user_ids 4997-5000 so the seed keeps 5000 users (LOCAL USE ONLY, see docs/SETUP.md). Password for all four: SeatRushDemo!2026
 INSERT INTO users (user_id, email, password_hash, full_name, role, city, created_at) OVERRIDING SYSTEM VALUE VALUES
-  (5001, 'demo.customer@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Customer', 'customer', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00'),
-  (5002, 'demo.organizer@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Organizer', 'organizer', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00'),
-  (5003, 'demo.admin@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Admin', 'admin', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00'),
-  (5004, 'demo.boxoffice@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Box Office', 'box_office', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00');
+  (4997, 'demo.customer@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Customer', 'customer', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00'),
+  (4998, 'demo.organizer@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Organizer', 'organizer', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00'),
+  (4999, 'demo.admin@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Admin', 'admin', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00'),
+  (5000, 'demo.boxoffice@seatrush.example', '$2a$10$XcAJV61iyfazuCEYv4XFIO.LzlSrtdPWpMhqj7IwGDErWfq8qkDR6', 'Demo Box Office', 'box_office', 'Lahore', TIMESTAMPTZ '2026-01-15 09:00:00+00');
 
 INSERT INTO departments (dept_id, dept_name, budget, location) OVERRIDING SYSTEM VALUE VALUES
   (1,'Executive',18000000,'Lahore'),(2,'Engineering',42000000,'Lahore'),(3,'Event Operations',28000000,'Karachi'),
@@ -77,8 +77,8 @@ SELECT e, CASE WHEN e = 12 THEN 3 ELSE 1 + ((e - 1) % 12) END, CASE WHEN e = 12 
   CASE WHEN e = 12 THEN 2500 ELSE 1500 + ((e % 8) * 500) END,
   TIMESTAMPTZ '2026-09-01 10:00:00+00' + ((e % 90) || ' days')::INTERVAL
 FROM generate_series(1, 150) e CROSS JOIN em;
--- Demo organizer (user 5002) owns on-sale event 140; mirrored in db/mongo/seed.js.
-UPDATE events SET organizer_id = 5002 WHERE event_id = 140;
+-- Demo organizer (user 4998) owns on-sale event 140; mirrored in db/mongo/seed.js.
+UPDATE events SET organizer_id = 4998 WHERE event_id = 140;
 
 ALTER TABLE event_seats DISABLE TRIGGER USER;
 ALTER TABLE bookings DISABLE TRIGGER USER;
