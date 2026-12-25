@@ -2,13 +2,13 @@
 
 > Delivery complete (stages 1-4), 2026-12-25. Branch `dev`. Owner: Hisham Ahmed.
 
-SeatRush is a Node.js 20 + Express REST API in front of PostgreSQL (seats, bookings, payments; source of truth) and
+SeatRush is a Node.js 20.19.0+ + Express REST API in front of PostgreSQL (seats, bookings, payments; source of truth) and
 MongoDB (event catalog, reviews, booking snapshots, notifications, activity). A transactional outbox and a separate
 worker process copy PostgreSQL changes into MongoDB. There is no UI.
 
 ## 1. Run
 
-Prerequisites: Node.js 20+, PostgreSQL 15+ server with `psql`, MongoDB 6+ (standalone is enough; a replica set is
+Prerequisites: Node.js 20.19.0+, PostgreSQL 15+ server with `psql`, MongoDB 6+ (standalone is enough; a replica set is
 only needed for lab exercise 13.5).
 
 ```bash
