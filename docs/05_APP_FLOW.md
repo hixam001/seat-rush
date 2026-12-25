@@ -54,7 +54,7 @@
 - **Outbox stuck:** check `SELECT count(*) FROM outbox WHERE processed_at IS NULL`; restart the worker; it resumes and applies messages idempotently.
 - **MongoDB outage:** Mongo-backed endpoints fail or degrade; bookings continue; the outbox backlog grows and drains after recovery.
 - **PostgreSQL outage:** booking endpoints return `503`. (`GET /health` is not implemented.)
-- **Orphan holds:** run `CALL release_expired_holds()` (also run by the sweeper when enabled).
+- **Orphan holds:** run `SELECT release_expired_holds();` (it is a function, not a procedure) (also run by the sweeper when enabled).
 - **Rebuild:** `npm run db:setup && npm run db:seed` recreates both databases.
 
 ### Flow F: Concurrency demo (operator)

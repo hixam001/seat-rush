@@ -2,9 +2,12 @@
 # Seed or verify the PostgreSQL lab_practice schema (docs/LAB_MAPPING.md).
 #   bash scripts/lab-postgres.sh seed    -> runs db/postgres/lab_practice/01_setup.sql
 #   bash scripts/lab-postgres.sh verify  -> runs every 02_lab*.sql file; fails on the first error
-# Connection: LAB_PG_URL if set, otherwise PG_HOST/PG_PORT/PG_USER/PG_PASSWORD/PG_DATABASE
-# (defaults localhost:5432, user postgres, database seatrush). Lab 6 creates roles, so the
-# user needs CREATEROLE (a superuser is simplest). Every lab file ends in ROLLBACK.
+# Connection: LAB_PG_URL if set, otherwise PG_HOST/PG_PORT/PG_DATABASE (from .env or the shell;
+# defaults localhost:5432, database seatrush) as user LAB_PG_USER, else SEATRUSH_SETUP_PG_USER,
+# else postgres. Password: LAB_PG_PASSWORD, else PGPASSWORD or ~/.pgpass. PG_USER/PG_PASSWORD
+# (the app role) are NOT used: seatrush_app cannot create the lab_practice schema.
+# Lab 6 creates roles, so the user needs CREATEROLE (a superuser is simplest).
+# Every lab file ends in ROLLBACK.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,8 +19,8 @@ if [ -n "${LAB_PG_URL:-}" ]; then
   CONN=("$LAB_PG_URL")
 else
   export PGHOST="${PG_HOST:-localhost}" PGPORT="${PG_PORT:-5432}"
-  export PGUSER="${LAB_PG_USER:-${PG_USER:-postgres}}" PGDATABASE="${PG_DATABASE:-seatrush}"
-  if [ -n "${LAB_PG_PASSWORD:-${PG_PASSWORD:-}}" ]; then export PGPASSWORD="${LAB_PG_PASSWORD:-$PG_PASSWORD}"; fi
+  export PGUSER="${LAB_PG_USER:-${SEATRUSH_SETUP_PG_USER:-postgres}}" PGDATABASE="${PG_DATABASE:-seatrush}"
+  if [ -n "${LAB_PG_PASSWORD:-}" ]; then export PGPASSWORD="$LAB_PG_PASSWORD"; fi
   CONN=()
 fi
 

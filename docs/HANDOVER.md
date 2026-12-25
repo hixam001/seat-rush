@@ -17,7 +17,8 @@ cp .env.example .env                 # set PG_PASSWORD and JWT_SECRET
 export PGPASSWORD=<postgres admin password>
 npm run db:setup                     # database, schema, functions, triggers, views, roles
 psql -h localhost -U postgres -d seatrush -c "ALTER ROLE seatrush_app PASSWORD '<PG_PASSWORD>'"
-npm run db:seed                      # PostgreSQL seed + MongoDB collections/indexes/seed + lab data
+npm run db:seed                      # PostgreSQL seed + MongoDB collections/indexes/seed + MongoDB lab data
+npm run lab:seed:postgres            # PostgreSQL lab_practice schema (db:seed does not create it)
 npm start                            # API on PORT (default 3000), paths under /api/v1 and /api
 npm run worker                       # outbox worker (second process)
 ```
@@ -34,9 +35,14 @@ There is no build step. The app is plain CommonJS JavaScript run by `node`, so "
   `seatrush_boxoffice` and `seatrush_analyst` as `LOGIN` roles **with no password** (stage 4 removed the old
   `<role>_dev` default). Set a password with `ALTER ROLE` for every role you connect as. Existing roles are never
   changed, so databases set up before stage 4 keep their old passwords: rotate them.
-- **Admin connection for scripts.** `db:setup`, `db:seed` and `lab:*` use `psql` as `SEATRUSH_SETUP_PG_USER`
-  (default `postgres`), with the password from `PGPASSWORD` or `~/.pgpass`. They read `PG_HOST`, `PG_PORT` and
-  `PG_DATABASE` from the **shell**, not from `.env`, so export those if they differ from the defaults.
+- **Admin connection for scripts.** `db:setup` and `db:seed` use `psql` as `SEATRUSH_SETUP_PG_USER` (default
+  `postgres`), with the password from `PGPASSWORD` or `~/.pgpass`. They read `PG_HOST`, `PG_PORT` and `PG_DATABASE`
+  from the **shell**, not from `.env`, so export those if they differ from the defaults. `lab:seed:postgres` and
+  `lab:verify:postgres` source `.env` for `PG_HOST`/`PG_PORT`/`PG_DATABASE` but connect as `LAB_PG_USER`, else
+  `SEATRUSH_SETUP_PG_USER`, else `postgres` (password `LAB_PG_PASSWORD`, `PGPASSWORD` or `~/.pgpass`), never as
+  `PG_USER`. `load:prepare` reads `.env` and connects to PostgreSQL as `SEATRUSH_SETUP_PG_USER` with `PGPASSWORD`.
+  `scripts/stack.js` (`load:L4`..`L8`, `demo:dry-run`, `test:integration`) and `tests/db` read only exported
+  variables (`PG_USER` default `postgres`, `PG_PASSWORD` or `PGPASSWORD`, `MONGO_DB`). Full table: `README.md`.
 - **Staff accounts.** Registration always creates `customer` users. Make organizers, box office or admins with
   `UPDATE seatrush.users SET role = '...' WHERE email = '...'`. Seeded accounts share one bcrypt hash whose
   password is not published.
@@ -68,7 +74,8 @@ Scripts and tests:
 
 | Variable | Used by |
 |---|---|
-| `SEATRUSH_SETUP_PG_USER`, `PGPASSWORD` | `db:setup`, `db:seed` |
+| `SEATRUSH_SETUP_PG_USER`, `PGPASSWORD` | `db:setup`, `db:seed`, `load:prepare`, `lab:*:postgres` (after `LAB_PG_USER` / `LAB_PG_PASSWORD`) |
+| `PG_*`, `MONGO_URI`, `MONGO_DB` exported in the shell (not `.env`) | `scripts/stack.js`: `load:L4`..`L8`, `demo:dry-run`, `test:integration` |
 | `MONGO_LAB_DB` (default `lab_practice`) | `db:seed` / `db:mongo` lab datasets |
 | `LAB_PG_URL`, `LAB_PG_USER`, `LAB_PG_PASSWORD`, `LAB_MONGO_URI`, `LAB_REQUIRE_TRANSACTIONS` | `lab:seed:*`, `lab:verify:*` |
 | `SEATRUSH_REQUIRE_DB` | set by `test:integration` / `test:db`; without it DB test files skip |

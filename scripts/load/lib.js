@@ -110,6 +110,20 @@ function loadConfig() {
   return require('../../src/config').config;
 }
 
+/**
+ * Config for scripts that write fixture rows (load:prepare): the app role
+ * (PG_USER, usually seatrush_app) may not insert events, so connect as the
+ * admin setup user SEATRUSH_SETUP_PG_USER (default postgres), like db:setup.
+ * The password comes from PGPASSWORD; when it is unset, pg falls back to ~/.pgpass.
+ */
+function adminConfig(config, envVars = process.env) {
+  return {
+    ...config,
+    PG_USER: envVars.SEATRUSH_SETUP_PG_USER || 'postgres',
+    PG_PASSWORD: envVars.PGPASSWORD || undefined,
+  };
+}
+
 /** PostgreSQL pool + MongoDB handle built from src/config. */
 async function connect(config = loadConfig()) {
   const { createPool } = require('../../src/db/postgres');
@@ -202,5 +216,5 @@ function run(main) {
 
 module.exports = {
   OUT_DIR, STATE_FILE, RESULTS_FILE, sleep, percentile, summarize, check, shuffle,
-  runBurst, runPaced, request, loadConfig, connect, startTarget, writeState, readState, logResult, run,
+  runBurst, runPaced, request, loadConfig, adminConfig, connect, startTarget, writeState, readState, logResult, run,
 };

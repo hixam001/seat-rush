@@ -6,18 +6,31 @@
 - Node.js 20 LTS or newer, npm
 - PostgreSQL 15 or newer (`psql` on PATH)
 - MongoDB 6 or newer. A standalone server runs the app, tests and load scripts; a **replica set** is only needed for lab exercise 13.5 (transactions). Atlas also works
-- `mongosh` (or Compass)
+- `mongosh` (required: `npm run lab:seed:mongo` and `lab:verify:mongo` run it; also used below for `rs.initiate`)
 
-## 1. PostgreSQL
+## 1. Install and configure (do this first)
+```bash
+npm ci                   # install dependencies
+cp .env.example .env     # then set PG_PASSWORD (for seatrush_app) and JWT_SECRET; never commit .env
+export PGPASSWORD=<password of the postgres admin user>   # or put it in ~/.pgpass
+```
+`.env` is read only by the Node commands that load `src/config` or dotenv (`npm start`/`dev`, `worker`, `db:mongo` and the
+MongoDB part of `db:seed`, `load:prepare`, `load:L1`..`L3`, `load:verify`) and by the `lab:*` shell scripts, which source it.
+`db:setup`, the `psql` part of `db:seed`, `scripts/stack.js` (`load:L4`..`L8`, `demo:dry-run`, `test:integration`) and
+`tests/db` (`test:db`, `test:mongo`) read **exported** shell variables only. `psql` takes its password from `PGPASSWORD` or
+`~/.pgpass`, never from `.env`.
+
+
+## 2. PostgreSQL
 ```bash
 npm run db:setup   # creates PG_DATABASE if missing, applies db/postgres/{schema,functions,triggers,views,roles}.sql
 npm run db:seed    # loads db/postgres/seed.sql, then MongoDB collections, indexes and seed (db/mongo/setup.js)
 ```
 Both use `PG_HOST`, `PG_PORT`, `PG_DATABASE` (default `seatrush`) and the admin user `SEATRUSH_SETUP_PG_USER` (default `postgres`; password from `PGPASSWORD` or `~/.pgpass`). The scripts are idempotent.
 `roles.sql` creates the `seatrush_*` roles only if they are missing, as `LOGIN` roles **without a password**. Set one for each role you connect as, e.g. `psql -U postgres -d seatrush -c "ALTER ROLE seatrush_app PASSWORD '...'"` (use the same value as `PG_PASSWORD`). Roles created before 2026-12-25 still have the old `<role>_dev` password: rotate it.
-Lab practice: `npm run lab:seed:postgres` / `npm run lab:verify:postgres` (schema `lab_practice`, files in `db/postgres/lab_practice/`; lab 6 needs a user with CREATEROLE).
+Lab practice: `npm run lab:seed:postgres` / `npm run lab:verify:postgres` (schema `lab_practice`, files in `db/postgres/lab_practice/`). `db:seed` does not create this schema. Both read `PG_HOST`/`PG_PORT`/`PG_DATABASE` from `.env` and connect as `LAB_PG_USER`, else `SEATRUSH_SETUP_PG_USER`, else `postgres` (lab 6 needs CREATEROLE), with `LAB_PG_PASSWORD`, `PGPASSWORD` or `~/.pgpass`; `PG_USER` is not used.
 
-## 2. MongoDB
+## 3. MongoDB
 **Local single-node replica set:**
 ```bash
 mkdir -p ~/mongo-rs0
@@ -28,12 +41,6 @@ mongosh --eval 'rs.initiate({_id:"rs0", members:[{_id:0, host:"localhost:27017"}
 **Or Atlas:** create a free cluster, add your IP, create a database user, copy the connection string into `MONGO_URI`.
 
 Collections, validators, indexes and seed come from `npm run db:seed` (or `npm run db:mongo` on its own, which runs `db/mongo/setup.js`). Lab practice: `npm run lab:seed:mongo` / `npm run lab:verify:mongo` (always uses the database `lab_practice`).
-
-## 3. Configuration
-```bash
-cp .env.example .env     # then edit secrets; never commit .env
-npm ci
-```
 
 ## 4. Seed and run
 ```bash
@@ -51,13 +58,21 @@ It creates a throwaway PostgreSQL cluster in a temp directory and a scratch Mong
 removes both afterwards, and never reads `.env` values for its databases. See `docs/WIRING.md`.
 
 ## 5. Load tests
+With the `.env` from step 1 (`PG_USER=seatrush_app`) and `PGPASSWORD` set to the `postgres` admin password:
 ```bash
-npm run load:prepare
-npm run load:L1 && npm run load:L2 && npm run load:L3
-npm run load:L4   # ... through load:L8 (L4-L8 create fixtures, so use a role that can insert events, e.g. postgres)
-npm run load:verify
+export PGPASSWORD=<postgres admin password>   # or ~/.pgpass
+export MONGO_DB=seatrush                      # required for L4-L8 and the dry run; use the same value as MONGO_DB in .env
+# export PG_HOST=... PG_PORT=... PG_DATABASE=...  # only if .env sets values other than localhost, 5432, seatrush
+npm run load:prepare                          # .env + admin user SEATRUSH_SETUP_PG_USER (default postgres) for fixture rows
+npm run load:L1 && npm run load:L2 && npm run load:L3   # .env, API runs as PG_USER (seatrush_app)
+npm run load:L4 && npm run load:L5 && npm run load:L6 && npm run load:L7 && npm run load:L8
+npm run load:verify                           # .env (PG_USER, MONGO_DB)
 npm run demo:dry-run
 ```
+`load:L4`..`L8` and `demo:dry-run` use `scripts/stack.js`, which does not read `.env`: they connect as the exported
+`PG_USER` (default `postgres`) with `PG_PASSWORD` or `PGPASSWORD`, because they insert fixture events. Do not export
+`PG_USER=seatrush_app` for them. If `MONGO_DB` is not exported, `load:L8` drains the outbox into a throwaway database and
+`load:verify` then fails its "Mongo snapshots = PG bookings" checks (HANDOFF.md section 5).
 The scripts start the API in-process; no running server is needed. `DEMO_MODE` and `npm run load:race` are **not implemented**.
 Details and verification SQL: `docs/LOAD_TEST_PLAN.md`.
 
