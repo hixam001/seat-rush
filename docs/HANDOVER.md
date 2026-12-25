@@ -117,7 +117,7 @@ Endpoint coverage: `docs/WIRING.md` maps every endpoint to its route, data layer
   ALLOWED_HOSTS bypass). The fix is `mongodb@8`, a major upgrade not attempted here. Exposure is low while
   `MONGO_URI` is a trusted, non-SRV, non-OIDC URI, but upgrade before production use. No Python, so no pip audit.
 - **Not implemented:** demo booking modes behind `DEMO_MODE`, `POST /demo/bookings`,
-  `npm run load:race`, `GET /health` (all return or are documented as 404 / absent).
+  a `load:race` script, `GET /health` (all return or are documented as 404 / absent).
 - **Logout** revocation is in process memory: it is per process and lost on restart.
 - **Payment** is simulated and always succeeds.
 - **Role passwords:** installations made before stage 4 still have `<role>_dev` passwords until rotated.

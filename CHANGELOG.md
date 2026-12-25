@@ -44,7 +44,7 @@ All notable changes to SeatRush are recorded here. Format follows [Keep a Change
   scripts (`db:setup`, `db:seed`, `load:L1`..`L8`) and marks `DEMO_MODE`, `/health` and `load:race` as not implemented
 
 ### Not implemented
-- Demo booking modes behind `DEMO_MODE` (no alternative booking paths exist) and `npm run load:race`
+- Demo booking modes behind `DEMO_MODE` (no alternative booking paths exist) and a `load:race` script
   (`DEMO_MODE` is only parsed by `src/config`; no route uses it)
 - `GET /health`
 
