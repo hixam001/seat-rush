@@ -1,0 +1,17 @@
+$ npm run load:L8
+# 2026-12-24T14:12:51Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 load:L8
+npm notice run node scripts/load/l8-consistency.js
+
+== L8 consistency after load (PASS) ==
+{"backlogAtRestart":47,"pgCounts":{"cancelled":16,"confirmed":32,"pending":32},"mongoCounts":{"pending":32,"cancelled":16,"confirmed":32},"outboxRows":128}
+  [ok] bookings won: 80 (expected 80)
+  [ok] outbox backlog after drain: 0 (expected 0)
+  [ok] Mongo snapshots = PG bookings: 80 (expected 80)
+  [ok] Mongo pending = PG pending: 32 (expected 32)
+  [ok] Mongo confirmed = PG confirmed: 32 (expected 32)
+  [ok] Mongo cancelled = PG cancelled: 16 (expected 16)
+  [ok] timeline entries = booking outbox rows: 128 (expected 128)
+  [ok] no outbox row applied twice: 128 (expected 128)
+results appended to scripts/load/out/results.jsonl
+# exit=0

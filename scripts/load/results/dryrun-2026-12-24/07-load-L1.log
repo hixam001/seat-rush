@@ -1,0 +1,16 @@
+$ npm run load:L1
+# 2026-12-24T14:11:42Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=seatrush_app
+npm notice run seat-rush@0.1.0 load:L1
+npm notice run node scripts/load/l1-bookings.js
+
+== L1 concurrent bookings (PASS) ==
+{"total":200,"byStatus":{"201":100,"409":100},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":178.5,"p95":246.6,"p99":250.1,"durationMs":284,"rps":704.6}
+  [ok] requests sent: 200 (expected 200)
+  [ok] 201 created: 100 (expected 100)
+  [ok] 409 conflicts: 100 (expected 100)
+  [ok] 5xx errors: 0 (expected 0)
+  [ok] timeouts / network errors: 0 (expected 0)
+  [ok] distinct seats won: 100 (expected 100)
+  [ok] 409 code(s): "SEAT_UNAVAILABLE" (expected "SEAT_UNAVAILABLE")
+results appended to scripts/load/out/results.jsonl
+# exit=0

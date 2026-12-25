@@ -1,0 +1,5 @@
+$ npm run lint
+# 2026-12-24T14:09:44Z PG_DATABASE= MONGO_DB= PG_USER=postgres
+npm notice run seat-rush@0.1.0 lint
+npm notice run eslint .
+# exit=0

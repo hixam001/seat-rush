@@ -1,0 +1,6 @@
+$ npm run lab:seed:postgres
+# 2026-12-24T14:13:06Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 lab:seed:postgres
+npm notice run bash scripts/lab-postgres.sh seed
+lab_practice (PostgreSQL) seeded in 5s
+# exit=0

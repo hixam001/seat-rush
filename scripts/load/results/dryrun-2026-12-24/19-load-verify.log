@@ -1,0 +1,44 @@
+$ npm run load:verify
+# 2026-12-24T14:12:58Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=seatrush_app
+npm notice run seat-rush@0.1.0 load:verify
+npm notice run node scripts/load/verify.js
+
+== verify (PASS) ==
+  [ok] ALL: duplicate active seats (any event): 0 (expected 0)
+  [ok] L1: duplicate active seats: 0 (expected 0)
+  [ok] L1: active items = seats won: 100 (expected 100)
+  [ok] L1: seats in event: 100 (expected 100)
+  [ok] L1: seats held: 100 (expected 100)
+  [ok] L1: seats available: 0 (expected 0)
+  [ok] L1: bookings created: 100 (expected 100)
+  [ok] L1: bookings pending: 100 (expected 100)
+  [ok] L1: orphan bookings (no items): 0 (expected 0)
+  [ok] L1: held/sold seats without active item: 0 (expected 0)
+  [ok] L1: item/seat/booking status mismatch: 0 (expected 0)
+  [ok] L2: duplicate active seats: 0 (expected 0)
+  [ok] L2: bookings confirmed: 100 (expected 100)
+  [ok] L2: bookings still pending: 0 (expected 0)
+  [ok] L2: succeeded payments: 100 (expected 100)
+  [ok] L2: bookings paid more than once: 0 (expected 0)
+  [ok] L2: confirmed without payment: 0 (expected 0)
+  [ok] L2: payment amount != booking total: 0 (expected 0)
+  [ok] L2: seats sold: 100 (expected 100)
+  [ok] L2: held/sold seats without active item: 0 (expected 0)
+  [ok] L2: item/seat/booking status mismatch: 0 (expected 0)
+  [ok] L2: event status (sold-out trigger): "sold_out" (expected "sold_out")
+  [ok] L3: duplicate active seats: 0 (expected 0)
+  [ok] L3: bookings confirmed: 200 (expected 200)
+  [ok] L3: review.created outbox rows: 200 (expected 200)
+  [ok] L3: item/seat/booking status mismatch: 0 (expected 0)
+  [ok] L3: Mongo reviews for event: 200 (expected 200)
+  [ok] L3: Mongo distinct reviewers: 200 (expected 200)
+  [ok] L3: Mongo reviews with unknown booking: 0 (expected 0)
+  [ok] OUTBOX: backlog after drain: 0 (expected 0)
+  [ok] L1: Mongo snapshots = PG bookings: 100 (expected 100)
+  [ok] L1: Mongo confirmed snapshots = PG confirmed: 0 (expected 0)
+  [ok] L2: Mongo snapshots = PG bookings: 100 (expected 100)
+  [ok] L2: Mongo confirmed snapshots = PG confirmed: 100 (expected 100)
+  [ok] L3: Mongo snapshots = PG bookings: 200 (expected 200)
+  [ok] L3: Mongo confirmed snapshots = PG confirmed: 200 (expected 200)
+results appended to scripts/load/out/results.jsonl
+# exit=0

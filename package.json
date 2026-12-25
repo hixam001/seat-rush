@@ -1,0 +1,60 @@
+{
+  "name": "seat-rush",
+  "version": "0.1.0",
+  "description": "SeatRush — a Node.js REST API in front of PostgreSQL and MongoDB (Advanced DBMS course project).",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "main": "src/app.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "test:integration": "SEATRUSH_REQUIRE_DB=1 node --test --test-concurrency=1 tests/db/ tests/integration/",
+    "test:db": "SEATRUSH_REQUIRE_DB=1 node --test tests/db/",
+    "test:mongo": "SEATRUSH_REQUIRE_DB=1 node --test tests/db/mongo.test.js",
+    "lint": "eslint .",
+    "dev": "node src/app.js",
+    "worker": "node src/workers/outbox.js",
+    "db:setup": "bash scripts/db-setup.sh",
+    "db:seed": "bash scripts/db-seed.sh",
+    "db:mongo": "node db/mongo/setup.js",
+    "load:prepare": "node scripts/load/prepare.js",
+    "load:L1": "node scripts/load/l1-bookings.js",
+    "load:L2": "node scripts/load/l2-payments.js",
+    "load:L3": "node scripts/load/l3-reviews.js",
+    "load:L4": "node scripts/load/l4-serializable.js",
+    "load:L5": "node scripts/load/l5-deadlock.js",
+    "load:L6": "node scripts/load/l6-pool.js",
+    "load:L7": "node scripts/load/l7-mongo-indexes.js",
+    "load:L8": "node scripts/load/l8-consistency.js",
+    "load:verify": "node scripts/load/verify.js",
+    "lab:seed:postgres": "bash scripts/lab-postgres.sh seed",
+    "lab:seed:mongo": "bash scripts/lab-mongo.sh seed",
+    "lab:verify:postgres": "bash scripts/lab-postgres.sh verify",
+    "lab:verify:mongo": "bash scripts/lab-mongo.sh verify",
+    "test:auth": "node --test tests/auth/",
+    "start": "node src/app.js",
+    "test:events": "node --test tests/events/",
+    "test:bookings": "node --test tests/bookings/",
+    "test:api:reviews": "node --test tests/reviews/",
+    "test:api:dashboard": "node --test tests/dashboard/",
+    "test:worker": "node --test tests/worker/",
+    "demo:dry-run": "node scripts/demo-dry-run.js",
+    "e2e": "node --test --test-concurrency=1 e2e/"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.12.0",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0"
+  }
+}

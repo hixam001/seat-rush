@@ -1,7 +1,7 @@
 # Data Model: SeatRush MVP
 
 > Shared field reference. Add fields only when a feature needs them.
-> Status: Draft v0.1 · PostgreSQL schema `seatrush` · MongoDB database `seatrush`
+> Status: v0.1, matches `db/postgres/schema.sql` and `db/mongo/collections.js` · PostgreSQL schema `seatrush` · MongoDB database `seatrush`
 
 ## Ownership rule
 | Data | Lives in | Why |
@@ -83,7 +83,7 @@
 | `payments.booking_id` | bigint FK | |
 | `payments.amount`, `method`, `status`, `provider_ref`, `created_at` | | `method`: `card`, `wallet`, `cash`; `status`: `initiated`, `succeeded`, `failed`, `refunded` |
 
-**Safety net:** partial unique index `uq_active_seat` on `booking_items (event_id, seat_id) WHERE is_active`. The load-test demo drops and restores it on purpose.
+**Safety net:** partial unique index `uq_active_seat` on `booking_items (event_id, seat_id) WHERE is_active`. It is always present; no script drops it.
 
 ## `audit_log` (partitioned) and `outbox`
 | Field | Type | Notes |
@@ -94,18 +94,19 @@
 | `audit_log.changed_by`, `changed_at` | text, timestamptz | |
 | `outbox.outbox_id` | bigint identity PK | Ordering key |
 | `outbox.aggregate_type`, `aggregate_id` | text, bigint | e.g. `booking`, 70001 |
-| `outbox.event_type` | text | `booking.held`, `booking.confirmed`, `booking.cancelled`, `booking.expired` |
-| `outbox.payload` | jsonb | Snapshot needed by Mongo |
+| `outbox.event_type` | text | `booking.held`, `booking.confirmed`, `booking.cancelled`, `booking.expired` (written by trigger `trg_bookings_outbox`), `review.created` (written by the API after a review insert) |
+| `outbox.payload` | jsonb | Snapshot needed by Mongo. The worker applies `booking.*` rows to `booking_snapshots`/`notifications` and only marks `review.created` rows processed |
 | `outbox.created_at`, `processed_at` | timestamptz | `processed_at IS NULL` = pending |
 
-## Views, functions, triggers (names reserved)
-- **Views:** `v_event_revenue`, `v_available_seats`, `v_staff_directory` (no salary), `v_org_hierarchy` (recursive), `v_booking_details`. **Materialized:** `mv_daily_sales`.
+## Views, functions, triggers
+- **Views:** `v_event_revenue`, `v_available_seats` (both limited to the caller's own events for organizer logins, through `v_organizer_scope` and table `organizer_logins`; see docs/SECURITY.md), `v_staff_directory` (no salary), `v_org_hierarchy` (recursive), `v_booking_details`. **Materialized:** `mv_daily_sales`.
+- **`organizer_logins`:** `login_role` (name, PK) → `organizer_id` (FK `users.user_id`, cascade). It maps a database login to the organizer whose rows it may see.
 - **Functions/procedures:** `book_seats`, `book_best_available`, `confirm_booking`, `cancel_booking`, `release_expired_holds`.
-- **Triggers:** `fn_audit` on `bookings`, `payments`, `staff`; `fn_salary_validate` and `fn_salary_history` on `staff`; `fn_event_sold_out` on `event_seats`; `fn_outbox_booking` on `bookings`.
+- **Triggers:** `fn_audit` on `bookings`, `payments`, `staff`; `fn_salary_validate` and `fn_salary_history` on `staff`; `fn_event_sold_out` on `event_seats`; `fn_outbox_booking` on `bookings` (`trg_bookings_outbox`); `fn_validate_event_organizer` on `events` and `users` (event organizer must have role `organizer`).
 - **Database roles:** `seatrush_app` (API login), `seatrush_admin`, `seatrush_organizer`, `seatrush_boxoffice`, `seatrush_analyst`.
 
 ## Key indexes
-`event_seats (event_id, status)` · `bookings (user_id, created_at DESC)` · `bookings (event_id, status)` · `booking_items (booking_id)` · `payments (booking_id)` · `staff (dept_id)`, `staff (manager_id)` · `LOWER(users.email)` unique · `outbox (outbox_id) WHERE processed_at IS NULL` · `events (status, starts_at)`.
+`event_seats (event_id, status)` · `bookings (user_id, created_at DESC)` · `bookings (event_id, status)` · `bookings (expires_at) WHERE status = 'pending'` · `booking_items (booking_id)` · `payments (booking_id)` · `staff (dept_id)`, `staff (manager_id)` · `LOWER(users.email)` unique · `outbox (outbox_id) WHERE processed_at IS NULL` · `events (status, starts_at)`.
 
 ---
 
@@ -121,22 +122,23 @@ Embedded, flexible event description. One document per PostgreSQL event.
   "attributes": { "ageLimit": 12, "dressCode": "traditional" }, "media": [ { "type": "poster", "url": "..." } ],
   "priceFrom": 2500, "rating": { "avg": 4.6, "count": 31 }, "status": "on_sale", "updatedAt": "ISODate" }
 ```
-`attributes` intentionally differs by category (flexible schema). Indexes: unique `pgEventId`; `2dsphere` on `venue.location`; text on `title`, `description`, `tags`, `lineup.name`; compound `{ city:1, category:1, startsAt:1 }`.
+`attributes` intentionally differs by category (flexible schema). Indexes: unique `pgEventId`; `2dsphere` on `venue.location`; text on `title`, `description`, `tags`, `lineup.name`; `{ city:1, category:1, startsAt:1 }`; `{ category:1, startsAt:1 }`; `{ startsAt:1, pgEventId:1 }`. Written by `db:seed`; afterwards only `rating` is updated (on review create), so other PostgreSQL changes such as event status are not synced.
 
 ## `reviews`
 | Field | Notes |
 |---|---|
-| `pgEventId`, `pgUserId` | Numbers; one review per pair |
-| `userName` | Copied for display |
-| `rating` | 1–5 |
-| `title`, `body` | |
+| `pgEventId`, `pgUserId` | Numbers; one review per pair (required) |
+| `pgBookingId` | Booking the review was written for; set by the API, absent on seeded reviews; one review per booking |
+| `userName` | Copied for display (required) |
+| `rating` | Integer 1–5 (required) |
+| `title`, `body` | Optional; max 150 and 5000 characters |
 | `replies[]` | Embedded `{ by, text, at }` (organizer replies) |
 | `helpfulVotes`, `createdAt` | |
 
-Indexes: unique `{ pgEventId:1, pgUserId:1 }`; `{ pgEventId:1, createdAt:-1 }`; `{ pgEventId:1, rating:1 }`.
+Indexes: unique `{ pgEventId:1, pgUserId:1 }`; `{ pgEventId:1, createdAt:-1 }`; `{ pgEventId:1, rating:1 }`; `{ pgBookingId:1 }` (duplicate-review check); `{ pgEventId:1, createdAt:-1, _id:-1 }`, `{ pgUserId:1, createdAt:-1, _id:-1 }` and `{ createdAt:-1, _id:-1 }` (sort-free `GET /reviews` and dashboard recent reviews, see docs/PERFORMANCE.md).
 
 ## `activity_logs`
-`{ ts, sessionId, pgUserId?, type, pgEventId?, meta{} }` with `type` in `view_event`, `search`, `seat_hold`, `checkout_start`, `booking_confirmed`. Append-only, high volume. Indexes: `{ ts:-1 }`; `{ pgEventId:1, type:1, ts:-1 }`; TTL on `ts` (30 days, [DECIDE] retention).
+`{ ts, sessionId, pgUserId?, type, pgEventId?, meta{} }` with `type` in `view_event`, `search`, `seat_hold`, `checkout_start`, `booking_confirmed`. Append-only, high volume. Indexes: `{ ts:-1 }`; `{ pgEventId:1, type:1, ts:-1 }`; TTL on `ts` (30 days, `expireAfterSeconds` on the `ts` index). Only `db:seed` writes this collection; the API does not log activity.
 
 ## `booking_snapshots`
 Denormalized copy written by the outbox worker.
@@ -150,14 +152,14 @@ Denormalized copy written by the outbox worker.
 Indexes: unique `pgBookingId`; `{ pgEventId:1, status:1 }`; `{ "user.pgUserId":1, createdAt:-1 }`. `timeline[].outboxId` makes writes idempotent.
 
 ## `notifications`
-`{ pgUserId, type, message, read, createdAt }`. Index `{ pgUserId:1, read:1, createdAt:-1 }`.
+`{ pgUserId, type, message, read, createdAt }` are required. Documents written by the outbox worker for `booking.confirmed` also carry `outboxId` and `pgBookingId`, with `type: "booking.confirmed"`; the upsert on `{ pgUserId, outboxId }` keeps replays idempotent. Index `{ pgUserId:1, read:1, createdAt:-1 }`.
 
 ---
 
 # Practice datasets (`lab_practice`)
 PostgreSQL schema `lab_practice` and MongoDB database `lab_practice` hold the lab tables and collections exactly as the labs name them. See `docs/LAB_MAPPING.md`.
 
-# Planned seed volumes
+# Seed volumes (`db:seed`)
 PostgreSQL: 12 venues, 150 events, ~150,000 `event_seats`, 5,000 users, 50,000 bookings, ~100,000 booking items, ~45,000 payments, 6 departments, 40 staff. MongoDB: 150 catalog docs, 20,000 reviews, 500,000 activity logs, 50,000 snapshots, 20,000 notifications. Seed data uses fictional venues and people.
 
 ## Rules

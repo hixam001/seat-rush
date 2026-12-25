@@ -1,0 +1,17 @@
+$ npm run load:L3
+# 2026-12-24T14:11:53Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=seatrush_app
+npm notice run seat-rush@0.1.0 load:L3
+npm notice run node scripts/load/l3-reviews.js
+
+== L3 review flood (PASS) ==
+{"total":220,"byStatus":{"201":200,"409":20},"errors5xx":0,"timeouts":0,"networkErrors":0,"p50":10.9,"p95":19.6,"p99":42.5,"durationMs":29859,"rps":7.4}
+  [ok] review requests sent: 220 (expected 220)
+  [ok] 201 created: 200 (expected 200)
+  [ok] 409 duplicates rejected: 20 (expected 20)
+  [ok] 5xx errors: 0 (expected 0)
+  [ok] timeouts / network errors: 0 (expected 0)
+  [ok] distinct bookings reviewed: 200 (expected 200)
+  [ok] 409 code(s): "ALREADY_REVIEWED" (expected "ALREADY_REVIEWED")
+  [ok] sent within window (30000 ms + 2 s): true (expected true)
+results appended to scripts/load/out/results.jsonl
+# exit=0

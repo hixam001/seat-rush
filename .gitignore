@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Environment secrets — never commit real .env files (docs/HANDOFF.md)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+
+# Test coverage output
+coverage/
+
+# Local database data (never commit DB files)
+data/
+*.dump

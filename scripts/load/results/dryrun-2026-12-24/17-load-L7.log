@@ -1,0 +1,22 @@
+$ npm run load:L7
+# 2026-12-24T14:12:34Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 load:L7
+npm notice run node scripts/load/l7-mongo-indexes.js
+
+== L7 MongoDB volume and indexes (PASS) ==
+{"insertNoIndexMs":4351,"insertWithIndexMs":8903,"before":[{"name":"Q1 event+type in time range","scan":"COLLSCAN","totalDocsExamined":500000,"nReturned":78,"executionTimeMillis":368},{"name":"Q2 latest 20","scan":"COLLSCAN","totalDocsExamined":500000,"nReturned":20,"executionTimeMillis":300},{"name":"Q3 event funnel aggregation","scan":"COLLSCAN","totalDocsExamined":500000,"nReturned":5,"executionTimeMillis":222}],"after":[{"name":"Q1 event+type in time range","scan":"IXSCAN","totalDocsExamined":78,"nReturned":78,"executionTimeMillis":15},{"name":"Q2 latest 20","scan":"IXSCAN","totalDocsExamined":20,"nReturned":20,"executionTimeMillis":0},{"name":"Q3 event funnel aggregation","scan":"IXSCAN","totalDocsExamined":0,"nReturned":5,"executionTimeMillis":2}]}
+  [ok] documents inserted: 500000 (expected 500000)
+  [ok] Q1 event+type in time range: stage before: "COLLSCAN" (expected "COLLSCAN")
+  [ok] Q1 event+type in time range: stage after: "IXSCAN" (expected "IXSCAN")
+  [ok] Q1 event+type in time range: same result count: 78 (expected 78)
+  [ok] Q1 event+type in time range: docs examined drop (500000 -> 78): true (expected true)
+  [ok] Q2 latest 20: stage before: "COLLSCAN" (expected "COLLSCAN")
+  [ok] Q2 latest 20: stage after: "IXSCAN" (expected "IXSCAN")
+  [ok] Q2 latest 20: same result count: 20 (expected 20)
+  [ok] Q2 latest 20: docs examined drop (500000 -> 20): true (expected true)
+  [ok] Q3 event funnel aggregation: stage before: "COLLSCAN" (expected "COLLSCAN")
+  [ok] Q3 event funnel aggregation: stage after: "IXSCAN" (expected "IXSCAN")
+  [ok] Q3 event funnel aggregation: same result count: 5 (expected 5)
+  [ok] Q3 event funnel aggregation: docs examined drop (500000 -> 0): true (expected true)
+results appended to scripts/load/out/results.jsonl
+# exit=0

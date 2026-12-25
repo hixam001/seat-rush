@@ -1,0 +1,8 @@
+$ mongod --replSet rs0 --dbpath /tmp/seatrush-rs0 --port 27018 --bind_ip 127.0.0.1 --fork --logpath /tmp/seatrush-rs0/mongod.log
+# 2026-12-24 (sandbox)
+... src/third_party/tcmalloc/dist/tcmalloc/internal/sysinfo.cc:123] CHECK in NumPossibleCPUsNoCache: cpus.has_value() (false)
+# mongod aborted: /sys/devices/system/cpu is not available in this sandbox
+$ mongosh --port 27018 --eval rs.initiate(...)
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27018
+$ mongosh --eval "rs.status()"   # existing server on 27017
+not running with --replSet

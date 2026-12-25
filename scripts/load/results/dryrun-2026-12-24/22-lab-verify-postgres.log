@@ -1,0 +1,19 @@
+$ npm run lab:verify:postgres
+# 2026-12-24T14:13:11Z PG_DATABASE=seatrush_dryrun MONGO_DB=seatrush_dryrun PG_USER=postgres
+npm notice run seat-rush@0.1.0 lab:verify:postgres
+npm notice run bash scripts/lab-postgres.sh verify
+ok  02_lab01_views.sql
+ok  02_lab02_triggers.sql
+ok  02_lab03_indexing.sql
+ok  02_lab04_optimization.sql
+ok  02_lab05_procedures.sql
+ok  02_lab06_security.sql
+ok  02_lab07_intro.sql
+ok  02_lab08_crud.sql
+ok  02_lab09_modeling.sql
+ok  02_lab10_aggregation.sql
+ok  02_lab11_indexing.sql
+ok  02_lab12_driver.sql
+ok  02_lab13_ecommerce.sql
+All 13 PostgreSQL lab files ran successfully
+# exit=0
