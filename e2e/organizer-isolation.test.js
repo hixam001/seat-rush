@@ -84,6 +84,26 @@ describe('e2e: organizer data isolation in the database views', { concurrency: f
     } finally { c.release(); }
   });
 
+  test('only seatrush_admin can write organizer_logins; v_organizer_scope is granted to nobody', async () => {
+    const a = await connectAs('seatrush_admin');
+    try {
+      await a.query('INSERT INTO seatrush.organizer_logins (login_role, organizer_id) VALUES ($1, $2)',
+        ['tmp_mapping_login', st.orgB.userId]);
+      assert.equal((await a.query("DELETE FROM seatrush.organizer_logins WHERE login_role = 'tmp_mapping_login'")).rowCount, 1);
+      await assert.rejects(a.query('SELECT * FROM seatrush.v_organizer_scope'), { code: '42501' });
+    } finally { a.release(); }
+    for (const role of ['seatrush_app', 'seatrush_boxoffice', 'seatrush_analyst', 'seatrush_organizer']) {
+      const c = await connectAs(role);
+      try {
+        await assert.rejects(c.query(`INSERT INTO seatrush.organizer_logins VALUES ('x', ${st.orgB.userId})`),
+          { code: '42501' }, role);
+        await assert.rejects(c.query(`UPDATE seatrush.organizer_logins SET organizer_id = ${st.orgB.userId}`),
+          { code: '42501' }, role);
+        await assert.rejects(c.query('SELECT * FROM seatrush.v_organizer_scope'), { code: '42501' }, role);
+      } finally { c.release(); }
+    }
+  });
+
   test('seatrush_admin and seatrush_app still see every organizer', async () => {
     const all = (await s.admin.query(
       'SELECT COUNT(*)::int n, ARRAY_AGG(DISTINCT organizer_id ORDER BY organizer_id) ids FROM events')).rows[0];
