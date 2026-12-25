@@ -13,6 +13,10 @@ All notable changes to SeatRush are recorded here. Format follows [Keep a Change
 
 ### Documentation
 - `README.md` quick start rewritten to match the code and verified from a fresh clone; `docs/HANDOVER.md` added
+- Docs matched to the code (t_fbca3d39): `docs/02_API_CONTRACT.md` lists every route (auth logout/me, all review
+  routes) with repository fields; `docs/ARCHITECTURE.md` names real files and the `review.created` outbox event;
+  no doc claims alternative concurrency modes; MongoDB standalone is enough; JWT `1d`; `docs/HANDOVER.md` gains
+  "Known limitations"; settled `[DECIDE]` items recorded in `docs/DECISIONS.md` ADR-012
 ### Added
 - `POST /events/:eventId/reviews` (contract path; uses the caller's confirmed booking for the event). A new review
   refreshes `event_catalog.rating`; the outbox worker creates a `notifications` document for `booking.confirmed`
@@ -40,7 +44,7 @@ All notable changes to SeatRush are recorded here. Format follows [Keep a Change
   scripts (`db:setup`, `db:seed`, `load:L1`..`L8`) and marks `DEMO_MODE`, `/health` and `load:race` as not implemented
 
 ### Not implemented
-- Demo modes (`DEMO_MODE` booking paths, `naive` / `index_only` / `serializable` switch) and `npm run load:race`
+- Demo booking modes behind `DEMO_MODE` (no alternative booking paths exist) and `npm run load:race`
   (`DEMO_MODE` is only parsed by `src/config`; no route uses it)
 - `GET /health`
 

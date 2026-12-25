@@ -1,7 +1,7 @@
 # SRD: SeatRush MVP
 
 > Keep this short. Update it only when the build scope changes.
-> Status: Draft v0.1 (design baseline, no code yet)
+> Status: v0.1, MVP implemented. Items that were not built are marked **not implemented**.
 
 ## Goal
 Let customers book event seats without double-booking, even when hundreds of people try at once, using **PostgreSQL** for transactional data and **MongoDB** for flexible, high-volume data. The same project doubles as a coursework showcase: every lab topic (views, triggers, indexes, procedures, roles, MongoDB CRUD/aggregation/indexing/driver) must be demonstrable on it, and the full system must be load-testable on localhost.
@@ -10,13 +10,13 @@ Let customers book event seats without double-booking, even when hundreds of peo
 - **Customer:** browses events, books and pays for seats, cancels, leaves a review.
 - **Organizer:** views a sales and ratings dashboard for their own events.
 - **Admin:** full access; used for demos and database administration.
-- **Box office (staff):** read-only lookup of bookings. [DECIDE] whether to implement beyond the DB role.
+- **Box office (staff):** read-only lookup of bookings: `GET /bookings/{bookingId}` accepts the `box_office` role, and the `seatrush_boxoffice` database role exists. There is no booking search endpoint.
 
 ## MVP workflow
 1. Customer registers or signs in.
 2. Customer searches events (MongoDB catalog) and opens one.
 3. Customer views available seats (PostgreSQL).
-4. Customer books seats; seats are held for 10 minutes.
+4. Customer books seats; seats are held for `HOLD_MINUTES` (default 10).
 5. Customer pays; booking becomes `confirmed`, seats become `sold`.
 6. Booking is mirrored to MongoDB by the outbox worker.
 7. Customer reviews the event (MongoDB).
@@ -30,7 +30,7 @@ Let customers book event seats without double-booking, even when hundreds of peo
 - **No double-booking under concurrent load** (row-level locking in a transaction)
 - Audit trail via triggers; least-privilege database roles
 - Outbox-based PostgreSQL to MongoDB sync
-- Reproducible concurrency demo (naive vs safe booking) runnable on localhost
+- Reproducible concurrency demo of the safe booking path runnable on localhost (`npm run load:L1`, `load:L4`, `load:L5`). The naive-vs-safe side-by-side comparison is **not implemented**.
 - `lab_practice` schema (PostgreSQL) and database (MongoDB) so any lab query runs as written
 - Consistent JSON errors; clear 4xx for expected failures, no stack traces
 
@@ -45,7 +45,7 @@ Web UI, real payment gateway, email/SMS, organizer event-creation endpoint (even
 5. Every lab exercise has a working query against `lab_practice` (PostgreSQL syntax).
 
 ## Build notes
-Node.js + Express API; PostgreSQL (source of truth for bookings and money); MongoDB (catalog, reviews, activity logs, booking snapshots, notifications); MongoDB must run as a replica set (Atlas or local single-node) to allow transactions. Load tests: custom Node scripts plus autocannon. Detail in `ARCHITECTURE.md`.
+Node.js + Express API; PostgreSQL (source of truth for bookings and money); MongoDB (catalog, reviews, activity logs, booking snapshots, notifications); a standalone MongoDB server is enough, because the code uses no MongoDB transactions (only lab exercise 13.5 needs a replica set). Load tests: custom Node scripts (`scripts/load/`). Detail in `ARCHITECTURE.md`.
 
 ---
 
