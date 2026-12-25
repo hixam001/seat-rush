@@ -67,7 +67,8 @@ App and worker (`src/config/index.js`, loaded from `.env` through dotenv; `.env.
 | `HOLD_MINUTES` | 10 | seat hold length |
 | `MAX_SEATS_PER_BOOKING` | 6 | seats per booking |
 | `OUTBOX_POLL_MS` | 500 | worker poll interval |
-| `DEMO_MODE`, `PAYMENT_FAILURE_RATE` | false, 0 | parsed and validated but **not used** (demo modes not implemented; payment always succeeds) |
+| `DEMO_MODE` | false | Under the hood mode: read-only views of the database work (not in production) |
+| `PAYMENT_FAILURE_RATE` | 0 | parsed and validated but **not used** (payment always succeeds) |
 | `LOG_LEVEL` | info | logger level (`src/utils/logger.js`) |
 
 Scripts and tests:
@@ -116,7 +117,7 @@ Endpoint coverage: `docs/WIRING.md` maps every endpoint to its route, data layer
 - **npm audit:** 1 critical in `mongodb` 6.x (GHSA-qmhq-mh7j-xr7c SRV validation redirect; GHSA-c5cf-gf4q-92vj OIDC
   ALLOWED_HOSTS bypass). The fix is `mongodb@8`, a major upgrade not attempted here. Exposure is low while
   `MONGO_URI` is a trusted, non-SRV, non-OIDC URI, but upgrade before production use. No Python, so no pip audit.
-- **Not implemented:** demo booking modes behind `DEMO_MODE`, `POST /demo/bookings`,
+- **Not implemented:** demo booking modes, `POST /demo/bookings`,
   a `load:race` script, `GET /health` (all return or are documented as 404 / absent).
 - **Logout** revocation is in process memory: it is per process and lost on restart.
 - **Payment** is simulated and always succeeds.
@@ -138,7 +139,7 @@ Endpoint coverage: `docs/WIRING.md` maps every endpoint to its route, data layer
   but no API route or worker inserts activity.
 - **Deleting a review does not refresh the rating.** `DELETE /reviews/{id}` removes the document but leaves
   `event_catalog.rating` as it was until the next review for that event is created.
-- **`PAYMENT_FAILURE_RATE` and `DEMO_MODE` are unused.** Both are parsed and validated by `src/config`, but no code
+- **`PAYMENT_FAILURE_RATE` is unused.** It is parsed and validated by `src/config`, but no code
   reads them: payment always succeeds and there are no demo booking modes.
 - **CI runs only lint and unit tests.** `.github/workflows/ci.yml` runs `npm ci`, `npm run lint` and `npm run test`.
   `npm run e2e`, the DB tests (`test:integration`) and the load scripts need PostgreSQL and MongoDB and must be run

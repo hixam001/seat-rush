@@ -43,4 +43,4 @@ only until restart; the docs do not specify logout.
 The running app (`main()` in `src/app.js`) wires only real repositories over PostgreSQL and MongoDB. Payment is
 simulated, as the contract specifies, and always succeeds: `PAYMENT_FAILURE_RATE` is parsed and validated by
 `src/config/index.js` but no code reads it, and the docs only list the variable without saying what it does.
-`DEMO_MODE` is parsed but unused, as documented. There are no in-memory data fallbacks.
+`DEMO_MODE=true` wires `src/demo/` (request tracing and live state) into the API; `e2e/hood.test.js` covers it. There are no in-memory data fallbacks.

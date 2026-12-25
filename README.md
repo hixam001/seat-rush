@@ -25,6 +25,21 @@ configured databases, asks before doing so, and needs `PGPASSWORD` (or `~/.pgpas
 Or run `npm start`, then open `http://localhost:3000`. Demo logins (after `npm run db:seed`) are listed in the README.
 Browser tests run with `npm run e2e`; install Chromium once with `npx playwright install chromium`.
 
+## Under the hood mode (demos)
+
+```bash
+DEMO_MODE=true ./scripts/run.sh
+```
+
+Sign in to see three things:
+
+- a panel under every screen with the SQL and MongoDB operations behind your latest actions, their time and why;
+- **Under the hood** in the menu: seats, bookings, outbox, MongoDB booking copies and audit entries for one event, refreshed live;
+- a race timeline on the **Concurrency demo** screen.
+
+Passwords, names and emails are left out. It is off by default, ignored when `NODE_ENV=production`, and meant for a
+local machine only: any signed-in user can see booking activity for any event.
+
 ## Documentation
 | Doc | Purpose |
 |---|---|

@@ -243,7 +243,11 @@ Success `200`:
 Errors: `400` `VALIDATION_ERROR` (invalid date, `from` after `to`, unknown parameter) · `401` · `403` (not `admin`) · `503`
 
 ## Not implemented
-- `POST /demo/bookings`: no such route (returns `404`). `DEMO_MODE` is parsed but unused; the concurrency-mode demo it was meant for was never built.
+- `POST /demo/bookings`: no such route (returns `404`); the unsafe concurrency modes it was meant for were never built.
+
+### Under the hood (demo only)
+
+`GET /demo/config` always answers `{ "enabled": boolean }`. With `DEMO_MODE=true` (not in production): `GET /demo/traces?ids=a,b` returns `{ "items": [trace] }` for ids taken from the `X-Demo-Trace` response header (at most 100; the last 500 requests are kept in memory), and `GET /demo/events/:eventId/state` (signed in) returns `{ "postgres": {...}, "mongo": {...}|null }`. Otherwise both return `404`.
 - `GET /health`: no such route (returns `404`). Use `GET /events` as a liveness check.
 
 ---

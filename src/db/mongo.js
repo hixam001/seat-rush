@@ -8,8 +8,8 @@
 
 const { MongoClient } = require('mongodb');
 
-function createMongo(config) {
-  const client = new MongoClient(config.MONGO_URI, { serverSelectionTimeoutMS: 3000 });
+function createMongo(config, options = {}) {
+  const client = new MongoClient(config.MONGO_URI, { serverSelectionTimeoutMS: 3000, ...options });
   return { client, db: client.db(config.MONGO_DB) };
 }
 

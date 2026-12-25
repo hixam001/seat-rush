@@ -3,13 +3,13 @@
 > Status: v0.2. Real results from 2026-12-24 are in the results log at the bottom. Raw output: `scripts/load/results/dryrun-2026-12-24/`.
 >
 > **What exists.** The scripts are `npm run load:prepare`, `load:L1` … `load:L8` and `load:verify` (`scripts/load/`); every scenario below describes what its script does.
-> The API has one booking path (row locks); there are no alternative concurrency modes, no `DEMO_MODE` behaviour, no `POST /demo/bookings` and no `load:race` / `load:mongo` scripts, so an unsafe oversell demo has never been run.
+> The API has one booking path (row locks); there are no alternative concurrency modes, `DEMO_MODE` does not change booking behaviour, there is no `POST /demo/bookings` and no `load:race` / `load:mongo` scripts, so an unsafe oversell demo has never been run.
 > The sell-out race (200 vs 50) is covered by T3, L4 and `npm run demo:dry-run`.
 > Everything runs on localhost. Compare runs against each other; do not quote absolute throughput as capacity.
 
 ## Setup (shared)
 1. Start PostgreSQL and MongoDB, then `npm run db:setup` and `npm run db:seed`.
-2. The load scripts start the API in-process with a fixed `PG_POOL_MAX` (state it in every result). There is no `DEMO_MODE` (not implemented).
+2. The load scripts start the API in-process with a fixed `PG_POOL_MAX` (state it in every result). Leave `DEMO_MODE` off: tracing adds overhead.
 3. `npm run load:prepare` (reads `.env`; connects to PostgreSQL as `SEATRUSH_SETUP_PG_USER`, default `postgres`, with `PGPASSWORD` or `~/.pgpass`; exact command sequence in `docs/SETUP.md` section 5) creates the L1–L3 fixtures and test users with ready-made tokens (generated with `JWT_SECRET`, so no bcrypt login cost). `PG_PASSWORD` must be non-empty even when PostgreSQL uses trust auth, because config validation requires it.
 4. Run the scenario, then run its verification queries. Reset with `load:prepare` before the next run.
 

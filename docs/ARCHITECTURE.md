@@ -86,7 +86,7 @@ Review writes go the other direction: the API checks PostgreSQL for a confirmed 
 JWT bearer tokens (HS256, lifetime `JWT_EXPIRES_IN`, `1d` in `.env.example`; logout revokes in memory); bcrypt password hashes; parameterized queries; ownership checks inside queries; API connects as `seatrush_app` with minimal rights; analysts and organizers get views only; secrets in environment variables. See `SECURITY.md`.
 
 ## 9. Configuration
-See `.env.example`: `PORT`, `PG_*` (including `PG_POOL_MAX`), `MONGO_URI`, `MONGO_DB`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `HOLD_MINUTES`, `MAX_SEATS_PER_BOOKING`, `DEMO_MODE` (parsed but unused; demo modes are not implemented), `PAYMENT_FAILURE_RATE`, `OUTBOX_POLL_MS`.
+See `.env.example`: `PORT`, `PG_*` (including `PG_POOL_MAX`), `MONGO_URI`, `MONGO_DB`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `HOLD_MINUTES`, `MAX_SEATS_PER_BOOKING`, `DEMO_MODE` (Under the hood mode, `src/demo/`; off by default, ignored in production), `PAYMENT_FAILURE_RATE`, `OUTBOX_POLL_MS`.
 
 ## 10. Repository layout
 ```

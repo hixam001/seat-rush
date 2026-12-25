@@ -92,7 +92,7 @@ SeatRush is a ticketing backend that uses **PostgreSQL** where correctness matte
 - Backlog metric available.
 
 **F11. Concurrency showcase.** *As the student operator, I want to run safe and unsafe booking modes side by side so that I can demonstrate the difference.*
-- **Status: not implemented.** The API has a single (locked) booking path; no unsafe or alternative modes exist. There is no `/demo/bookings` route, no `load:race` script, and `DEMO_MODE` is unused. Safe-path behavior is shown by `load:L1`, `load:L4`, `load:L5` and `load:verify` instead.
+- **Status: not implemented.** The API has a single (locked) booking path; no unsafe or alternative modes exist. There is no `/demo/bookings` route, and no `load:race` script (`DEMO_MODE` only turns on the read-only Under the hood views). Safe-path behavior is shown by `load:L1`, `load:L4`, `load:L5` and `load:verify` instead.
 
 **F12. Lab practice datasets.** *As the student, I want the exact lab tables and collections available so that I can answer lab-style questions live.*
 - `lab_practice` schema and database load from a script in under a minute.

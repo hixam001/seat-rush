@@ -13,6 +13,7 @@ const { createSeatsRouter, createBookingsRouter } = require('./routes/bookings')
 const { createReviewsRouter, createEventReviewsRouter } = require('./routes/reviews');
 const { createDashboardRouter } = require('./routes/dashboard');
 const { createAdminRouter } = require('./routes/admin');
+const { createDemoRouter } = require('./routes/demo');
 const { notFound, errorHandler } = require('./middleware/errors');
 
 /**
@@ -24,13 +25,19 @@ const { notFound, errorHandler } = require('./middleware/errors');
  * @param {object} [deps.reviews] reviews repository (create, list, findById, remove)
  * @param {object} [deps.dashboard] dashboard repository (get, listEvents)
  * @param {object} [deps.admin] admin repository (staff, dailySales)
+ * @param {object} [deps.demo] { tracer, state }: Under the hood mode, only when DEMO_MODE is on
  * @param {number} [deps.bcryptRounds]
  * @param {object} [deps.logger]
  */
-function createApp({ users, tokens, events, bookings, reviews, dashboard, admin, bcryptRounds, logger } = {}) {
+function createApp({ users, tokens, events, bookings, reviews, dashboard, admin, demo, bcryptRounds, logger } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
+  // After the body parser, so the request's async context is kept.
+  if (demo) app.use(demo.tracer.middleware);
+  const demoRouter = createDemoRouter({ demo, tokens });
+  app.use('/api/v1/demo', demoRouter);
+  app.use('/api/demo', demoRouter);
 
   const auth = createAuthRouter({ users, tokens, bcryptRounds });
   app.use('/api/v1/auth', auth);
@@ -117,7 +124,19 @@ function main() {
     holdMinutes: config.HOLD_MINUTES, maxSeats: config.MAX_SEATS_PER_BOOKING,
   });
   startHoldSweeper({ bookings, logger: defaultLogger });
-  const mongoDb = createMongo(config).db;
+  const demoMode = config.DEMO_MODE && config.NODE_ENV !== 'production';
+  const mongo = createMongo(config, demoMode ? { monitorCommands: true } : {});
+  const mongoDb = mongo.db;
+  let demo;
+  if (demoMode) {
+    const { createTracer } = require('./demo/trace');
+    const { createStateRepo } = require('./demo/state');
+    const tracer = createTracer();
+    tracer.instrumentPool(pool);
+    tracer.instrumentMongo(mongo.client);
+    demo = { tracer, state: createStateRepo({ pool, mongoDb }) };
+    defaultLogger.warn('Under the hood mode is ON: for local demos only');
+  }
   const app = createApp({
     users: createUsersRepo(pool),
     tokens: createTokenService({ secret: config.JWT_SECRET, expiresIn: config.JWT_EXPIRES_IN }),
@@ -126,6 +145,7 @@ function main() {
     reviews: createReviewsRepo({ mongoDb, pool, logger: defaultLogger }),
     dashboard: createDashboardRepo({ pool, mongoDb, logger: defaultLogger }),
     admin: createAdminRepo({ pool }),
+    demo,
     logger: defaultLogger,
   });
   app.listen(config.PORT, () => defaultLogger.info('SeatRush API listening', { port: config.PORT }));

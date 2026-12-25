@@ -75,7 +75,7 @@
 - **Rebuild:** `npm run db:setup` creates the PostgreSQL database only if it is missing and re-applies the idempotent SQL files; it does not drop anything. `npm run db:seed` then truncates the PostgreSQL seed tables and reloads the MongoDB seed data.
 
 ### Flow F: Concurrency demo (operator)
-**Not implemented as designed.** `DEMO_MODE`, `POST /demo/bookings` and a `load:race` script do not exist (`DEMO_MODE` in `.env.example` is parsed but unused). The implemented path is: 1. `npm run load:prepare`. 2. `npm run load:L1` (concurrent bookings through the real `POST /bookings`), `npm run load:L4` (SERIALIZABLE retries, run directly in SQL), `npm run load:L5` (deadlock). 3. `npm run load:verify` runs the verification SQL. 4. Reset with `load:prepare`.
+**Not implemented as designed.** `POST /demo/bookings` and a `load:race` script do not exist (`DEMO_MODE` only turns on the read-only Under the hood views). The implemented path is: 1. `npm run load:prepare`. 2. `npm run load:L1` (concurrent bookings through the real `POST /bookings`), `npm run load:L4` (SERIALIZABLE retries, run directly in SQL), `npm run load:L5` (deadlock). 3. `npm run load:verify` runs the verification SQL. 4. Reset with `load:prepare`.
 **Error states:** connection pool exhaustion shows as slow requests or `503`.
 
 ## 3. Navigation map
@@ -143,4 +143,4 @@ Cross-links: event → seats → booking → pay → review; booking → outbox 
 - IF all seats of an event are `sold` THEN trigger sets event `sold_out`.
 - IF MongoDB unavailable on dashboard THEN return partial data with `sources.mongo = "unavailable"`.
 - IF outbox message already applied (same `outboxId` in timeline) THEN skip it.
-- `/demo/bookings` is not implemented, so it always returns `404` whatever `DEMO_MODE` is.
+- `/demo/bookings` is not implemented, so it always returns `404` whatever `DEMO_MODE` is. `DEMO_MODE=true` adds only the read-only `/demo` endpoints of Under the hood mode.

@@ -2,6 +2,7 @@
 import { Shell, Link, showToast, ErrorState } from '/ui/components/index.mjs';
 import { request, session } from './api.js';
 import { showError } from './ui.js';
+import { mountHood } from './hood.js';
 
 const ID = '(\\d+)';
 
@@ -19,6 +20,7 @@ const ROUTES = [
   [`/organizer/${ID}`, 'organizer', 'dashboard', { auth: true, roles: ['organizer', 'admin'] }],
   ['/admin', 'admin', 'admin', { auth: true, roles: ['admin'] }],
   ['/demo', 'concurrency', 'demo', { auth: true }],
+  ['/under-the-hood', 'hood', 'live', { auth: true }],
 ].map(([pattern, module, name, opts = {}]) => ({ regex: new RegExp(`^${pattern}$`), module, name, ...opts }));
 
 function navItems(user) {
@@ -29,7 +31,9 @@ function navItems(user) {
   items.push({ href: '#/bookings', label: 'My bookings' });
   if (user.role === 'organizer' || user.role === 'admin') items.push({ href: '#/organizer', label: 'My events' });
   if (user.role === 'admin') items.push({ href: '#/admin', label: 'Admin' });
-  items.push({ href: '#/demo', label: 'Concurrency demo' }, { href: '#/account', label: 'Account' });
+  items.push({ href: '#/demo', label: 'Concurrency demo' });
+  if (hood) items.push({ href: '#/under-the-hood', label: 'Under the hood' });
+  items.push({ href: '#/account', label: 'Account' });
   return items;
 }
 
@@ -39,6 +43,7 @@ const heading = main.querySelector('h1');
 const navList = document.querySelector('.shell-nav ul');
 const toastRegion = document.getElementById('toast-region');
 
+let hood = null; // the panel, in demo mode only
 let leave = [];
 let notice = null;
 
@@ -69,7 +74,7 @@ async function render(moveFocus) {
   const root = document.createElement('div');
   root.className = 'screen stack';
   main.querySelector('.screen')?.remove();
-  main.append(root);
+  main.insertBefore(root, hood);
   if (moveFocus) main.focus();
 
   if (notice) {
@@ -123,4 +128,8 @@ window.addEventListener('seatrush:signed-out', () => {
   navigate(`/sign-in?next=${encodeURIComponent(location.hash.slice(1))}`, 'Your session ended. Sign in again.');
 });
 
+// Ask once whether demo mode is on; without an answer the app works as usual.
+try {
+  if ((await request('GET', '/demo/config')).enabled) hood = mountHood(main, request);
+} catch { /* leave the panel off */ }
 render(false);
