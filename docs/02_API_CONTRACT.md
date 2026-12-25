@@ -22,6 +22,7 @@ Codes (`src/errors/codes.js`): `VALIDATION_ERROR` 400 · `UNAUTHENTICATED` 401 �
 | `GET /events/{eventId}` | public | `src/routes/events.js` |
 | `GET /events/{eventId}/seats` | bearer | `src/routes/bookings.js` |
 | `POST /bookings` | bearer | `src/routes/bookings.js` |
+| `GET /bookings` | bearer (caller's own) | `src/routes/bookings.js` |
 | `GET /bookings/{bookingId}` | bearer (owner, `box_office`, `admin`) | `src/routes/bookings.js` |
 | `POST /bookings/{bookingId}/pay` | bearer (owner) | `src/routes/bookings.js` |
 | `POST /bookings/{bookingId}/cancel` | bearer (owner) | `src/routes/bookings.js` |
@@ -30,7 +31,10 @@ Codes (`src/errors/codes.js`): `VALIDATION_ERROR` 400 · `UNAUTHENTICATED` 401 �
 | `GET /reviews` | public | `src/routes/reviews.js` |
 | `GET /reviews/{id}` | public | `src/routes/reviews.js` |
 | `DELETE /reviews/{id}` | bearer (`admin`) | `src/routes/reviews.js` |
+| `GET /organizer/events` | bearer (`organizer`, `admin`) | `src/routes/dashboard.js` |
 | `GET /organizer/events/{eventId}/dashboard` | bearer (event organizer or `admin`) | `src/routes/dashboard.js` |
+| `GET /admin/staff` | bearer (`admin`) | `src/routes/admin.js` |
+| `GET /admin/reports/daily-sales` | bearer (`admin`) | `src/routes/admin.js` |
 
 There is no `/health` route and no `/demo/bookings` route (see "Not implemented" below).
 
@@ -105,6 +109,20 @@ Success `201`:
   "totalAmount": 8000, "expiresAt": "2027-01-10T12:10:00.000Z" }
 ```
 Errors: `400` invalid input · `401` · `404` event not found · `409` `SEAT_UNAVAILABLE` / `EVENT_NOT_ON_SALE` · `503` `RETRY_LATER` (deadlock, serialization or lock failure still failing after 3 attempts) / `DB_UNAVAILABLE`
+
+## `GET /bookings`
+The caller's own bookings (every status), newest first. `userId` comes from the token. Query: `page` (default 1), `limit` (default 20, max 100); any other parameter is rejected.
+
+Success `200`:
+```json
+{ "items": [ { "bookingId": 70001, "status": "confirmed", "eventId": 12, "eventTitle": "Qawwali Night",
+  "eventStartsAt": "2027-02-01T19:00:00.000Z", "seatCount": 2, "totalAmount": 8000,
+  "createdAt": "2027-01-10T12:00:00.000Z", "expiresAt": "2027-01-10T12:10:00.000Z", "confirmedAt": "2027-01-10T12:04:10.000Z" } ],
+  "page": 1, "limit": 20, "total": 1 }
+```
+`total` counts all of the caller's bookings; `confirmedAt` is `null` until paid.
+
+Errors: `400` `VALIDATION_ERROR` (bad `page` / `limit`, unknown parameter) · `401` · `503`
 
 ## `GET /bookings/{bookingId}`
 Owner, `box_office` or `admin` only (checked in `src/repositories/bookings.js`).
@@ -187,6 +205,43 @@ With no reviews, `ratings` is `{ "avg": null, "count": 0 }`. If MongoDB is unrea
 
 Errors: `400` · `401` · `403` not the owner · `404` · `503`
 
+## `GET /organizer/events`
+Events the caller organizes (`organizer`), or every event (`admin`), from the PostgreSQL view `v_event_revenue`, newest `startsAt` first. No query parameters; any parameter is rejected.
+
+Success `200`:
+```json
+{ "items": [ { "eventId": 12, "title": "Qawwali Night", "category": "music", "status": "on_sale",
+  "startsAt": "2027-02-01T19:00:00.000Z", "venueName": "Alhamra Hall", "city": "Lahore", "organizerId": 3,
+  "totalSeats": 1000, "ticketsSold": 580, "seatsHeld": 8, "seatsAvailable": 412, "confirmedBookings": 300, "revenue": 1740000 } ] }
+```
+Errors: `400` `VALIDATION_ERROR` (any query parameter) · `401` · `403` (`customer`, `box_office`) · `503`
+
+## `GET /admin/staff`
+`admin` only. Staff and sales are analyst/admin data in the database roles and the app has no analyst login. Rows come from `v_staff_directory` joined to `v_org_hierarchy`, ordered by hierarchy path. No query parameters; any parameter is rejected.
+
+Success `200`:
+```json
+{ "items": [ { "staffId": 2, "userId": null, "firstName": "Omar", "lastName": "Khan", "fullName": "Omar Khan",
+  "email": "omar@seatrush.pk", "deptId": 1, "deptName": "Operations", "location": "Lahore", "hireDate": "2021-03-04",
+  "managerId": 1, "managerName": "Sara Ali", "isActive": true, "level": 2, "hierarchyPath": "Sara Ali > Omar Khan" } ] }
+```
+`managerId` / `managerName` are `null` for top-level staff. `level` and `hierarchyPath` are `null` for staff not reachable from a top-level manager (a manager cycle).
+
+Errors: `400` `VALIDATION_ERROR` (any query parameter) · `401` · `403` (not `admin`) · `503`
+
+## `GET /admin/reports/daily-sales`
+`admin` only. Rows from the materialized view `mv_daily_sales` (confirmed bookings per UTC day and event), newest day first. The view is refreshed by the database owner (`REFRESH MATERIALIZED VIEW mv_daily_sales`), not by the API. Query: `from`, `to` (optional, `YYYY-MM-DD`, inclusive, `from` must not be after `to`); any other parameter is rejected.
+
+Success `200`:
+```json
+{ "from": "2027-01-01", "to": "2027-01-31",
+  "items": [ { "saleDate": "2027-01-10", "eventId": 12, "title": "Qawwali Night", "category": "music",
+    "confirmedBookings": 2, "ticketsSold": 4, "revenue": 16000 } ] }
+```
+`from` / `to` echo the filter (`null` when omitted).
+
+Errors: `400` `VALIDATION_ERROR` (invalid date, `from` after `to`, unknown parameter) · `401` · `403` (not `admin`) · `503`
+
 ## Not implemented
 - `POST /demo/bookings`: no such route (returns `404`). `DEMO_MODE` is parsed but unused; the concurrency-mode demo it was meant for was never built.
 - `GET /health`: no such route (returns `404`). Use `GET /events` as a liveness check.
@@ -194,7 +249,7 @@ Errors: `400` · `401` · `403` not the owner · `404` · `503`
 ---
 
 ## Contract rules
-- Validate all input on the server. `POST /bookings`, `POST /bookings/{id}/pay`, both review `POST` routes and the `GET /reviews` query reject unknown fields; register, login and the events search ignore them.
+- Validate all input on the server. `POST /bookings`, `POST /bookings/{id}/pay`, both review `POST` routes and the `GET /reviews`, `GET /bookings`, `GET /organizer/events` and `GET /admin/*` queries reject unknown fields; register, login and the events search ignore them.
 - Derive `userId`, `role`, creator IDs and timestamps from the token or the server, never from the body.
 - Never trust a client-supplied ID to grant access: pay and cancel check ownership inside `confirm_booking()` / `cancel_booking()`; `GET /bookings/{id}`, review creation and the dashboard check it in the repository after loading the row.
 - Booking correctness is decided by the database (locks and constraints), not by application checks.

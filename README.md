@@ -14,6 +14,10 @@ SeatRush is an event-ticketing backend built for the *Advanced Database Manageme
 - Embedded and referenced documents, aggregation, text and geo search, indexes (MongoDB)
 - `lab_practice` schema and database so any lab query runs as written
 
+## Web frontend
+`npm start`, then open `http://localhost:3000`. Demo logins (after `npm run db:seed`) are listed in the README.
+Browser tests run with `npm run e2e`; install Chromium once with `npx playwright install chromium`.
+
 ## Documentation
 | Doc | Purpose |
 |---|---|
@@ -61,6 +65,20 @@ from the defaults, and use the same values in the `psql` commands. `JWT_SECRET` 
 `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. `npm run db:seed` resets the seed data
 in `PG_DATABASE` and `MONGO_DB` and rebuilds the MongoDB database `MONGO_LAB_DB` (default `lab_practice`).
 `db:seed` does **not** create the PostgreSQL `lab_practice` schema; `npm run lab:seed:postgres` does.
+
+### Demo logins (local use only)
+These four accounts exist **only after `npm run db:seed`** (created by `db/postgres/seed.sql`; no migration, role
+script, e2e harness or app code creates them). They are **for local use only**: never seed them into a shared or
+production database.
+
+| Email | Password | Role |
+|---|---|---|
+| demo.customer@seatrush.example | SeatRushDemo!2026 | customer |
+| demo.organizer@seatrush.example | SeatRushDemo!2026 | organizer |
+| demo.admin@seatrush.example | SeatRushDemo!2026 | admin |
+| demo.boxoffice@seatrush.example | SeatRushDemo!2026 | box_office |
+
+The demo organizer owns the on-sale event 140 (PostgreSQL and the MongoDB catalog); the demo admin can view the staff directory and sales report.
 
 ### Lab practice (examiner queries)
 ```bash

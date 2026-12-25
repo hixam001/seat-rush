@@ -106,12 +106,29 @@ SeatRush is a ticketing backend that uses **PostgreSQL** where correctness matte
 - **F17.** Organizer event creation endpoint.
 
 ### P2 (nice-to-have)
-- Minimal web UI; waiting list; dynamic pricing; MongoDB time-series collection for activity logs; Redis seat-hold cache; CSV export for organizers.
+- Waiting list; dynamic pricing; MongoDB time-series collection for activity logs; Redis seat-hold cache; CSV export for organizers.
+
+### Web frontend
+Added after the MVP (ADR-013).
+
+| Screen | Hash route | API used |
+|---|---|---|
+| Register, sign in, profile, sign out | `#/register`, `#/sign-in`, `#/account` | `/auth/register`, `/auth/login`, `/auth/me`, `/auth/logout` |
+| Event search | `#/events` | `GET /events` |
+| Event detail | `#/events/{id}` | `GET /events/{id}` |
+| Seat selection and hold | `#/events/{id}/book` | `GET /events/{id}/seats`, `POST /bookings` |
+| My bookings, booking detail, pay, cancel | `#/bookings`, `#/bookings/{id}` | `GET /bookings`, `GET /bookings/{id}`, `POST .../pay`, `POST .../cancel` |
+| Reviews (inside event detail) | `#/events/{id}` | `GET /reviews`, `POST /events/{id}/reviews`, `DELETE /reviews/{id}` |
+| Organizer events and dashboard | `#/organizer`, `#/organizer/{id}` | `GET /organizer/events`, `.../dashboard` |
+| Admin staff and daily sales | `#/admin` | `GET /admin/staff`, `GET /admin/reports/daily-sales` |
+| Concurrency demo | `#/demo` | `POST /bookings`, seat map, `/auth/register`, `/auth/login` |
+
+The `#/demo` screen races the real booking path from the browser (F11 safe side only; there is still no unsafe mode).
 
 ## 6. Explicitly out of scope
 1. Real payment gateway or card data handling.
 2. Email, SMS or push notifications (only a `notifications` collection).
-3. Web or mobile UI.
+3. Mobile apps (a web frontend ships; see "Web frontend" below).
 4. Multi-city or multi-region deployment, sharding, read replicas.
 5. Refund workflows, chargebacks, taxes, invoicing.
 6. Dynamic pricing, promo codes, resale or transfer of tickets.
@@ -134,7 +151,7 @@ Context: the examiner asks what happens under load. The operator runs `npm run l
 - **Performance:** targets in G2 on a developer laptop; compare relative improvements, not absolute numbers.
 - **Security:** hashed passwords, signed tokens with expiry, parameterized queries, least-privilege database roles, secrets only in environment variables, no stack traces in responses.
 - **Reliability:** a failed booking leaves no partial state; MongoDB outage degrades only Mongo-backed features; outbox delivery is at-least-once and idempotent.
-- **Accessibility:** no UI in scope; API errors are machine-readable and consistent.
+- **Accessibility:** web screens are keyboard operable and axe-clean at 390, 768 and 1280 px; API errors are machine-readable and consistent.
 - **Scalability:** single-node by design; known limits documented in `ARCHITECTURE.md`.
 - **Maintainability:** every table, collection, endpoint and decision documented; one command to rebuild both databases.
 

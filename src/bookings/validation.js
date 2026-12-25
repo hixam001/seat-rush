@@ -85,6 +85,55 @@ function validatePaymentRequest(body) {
   return { method: body.method };
 }
 
+const LIST_DEFAULT_LIMIT = 20;
+const LIST_MAX_LIMIT = 100;
+
+function rejectUnknown(query, allowed) {
+  const extra = Object.keys(query).filter((k) => !allowed.includes(k));
+  if (extra.length) throw bad(`Unknown query parameter(s): ${extra.join(', ')}.`);
+}
+
+function pageParam(raw, name, def, max) {
+  if (raw === undefined) return def;
+  if (typeof raw !== 'string' || !/^\d{1,9}$/.test(raw) || Number(raw) < 1 || Number(raw) > max) {
+    throw bad(`${name} must be an integer between 1 and ${max}.`);
+  }
+  return Number(raw);
+}
+
+/** GET /bookings query: page (default 1), limit (default 20, max 100). Unknown keys rejected. */
+function validateListQuery(query = {}) {
+  rejectUnknown(query, ['page', 'limit']);
+  return {
+    page: pageParam(query.page, 'page', 1, 100000),
+    limit: pageParam(query.limit, 'limit', LIST_DEFAULT_LIMIT, LIST_MAX_LIMIT),
+  };
+}
+
+/** Endpoints that take no query parameters (GET /organizer/events, GET /admin/staff). */
+function validateNoQuery(query = {}) {
+  rejectUnknown(query, []);
+  return {};
+}
+
+function dateParam(raw, name) {
+  if (raw === undefined) return null;
+  const m = typeof raw === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw) : null;
+  const d = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
+  if (!d || d.toISOString().slice(0, 10) !== raw) throw bad(`${name} must be a valid date in YYYY-MM-DD format.`);
+  return raw;
+}
+
+/** GET /admin/reports/daily-sales query: optional from / to (YYYY-MM-DD, inclusive, from <= to). */
+function validateDateRange(query = {}) {
+  rejectUnknown(query, ['from', 'to']);
+  const from = dateParam(query.from, 'from');
+  const to = dateParam(query.to, 'to');
+  if (from && to && from > to) throw bad('from must not be after to.');
+  return { from, to };
+}
+
 module.exports = {
   validateSeatQuery, validateBookingRequest, validateBookingId, validatePaymentRequest,
+  validateListQuery, validateNoQuery, validateDateRange,
 };

@@ -51,6 +51,20 @@ There is no health endpoint (`/health` is **not implemented**). Check with `curl
 
 `PG_PASSWORD` and `JWT_SECRET` must be non-empty (config validation), even with trust auth.
 
+### Demo logins (local use only)
+These four accounts exist **only after `npm run db:seed`** (created by `db/postgres/seed.sql`; no migration, role
+script, e2e harness or app code creates them). They are **for local use only**: never seed them into a shared or
+production database.
+
+| Email | Password | Role |
+|---|---|---|
+| demo.customer@seatrush.example | SeatRushDemo!2026 | customer |
+| demo.organizer@seatrush.example | SeatRushDemo!2026 | organizer |
+| demo.admin@seatrush.example | SeatRushDemo!2026 | admin |
+| demo.boxoffice@seatrush.example | SeatRushDemo!2026 | box_office |
+
+The demo organizer owns the on-sale event 140 (PostgreSQL and the MongoDB catalog); the demo admin can view the staff directory and sales report.
+
 ## End-to-end tests
 `npm run e2e` needs `initdb`/`pg_ctl`/`psql` (PostgreSQL server binaries, found via `pg_config --bindir`, PATH or
 `SEATRUSH_E2E_PG_BINDIR`) and a MongoDB server at `SEATRUSH_E2E_MONGO_URI` (default `mongodb://127.0.0.1:27017`).
@@ -75,6 +89,10 @@ npm run demo:dry-run
 `load:verify` then fails its "Mongo snapshots = PG bookings" checks (HANDOFF.md section 5).
 The scripts start the API in-process; no running server is needed. `DEMO_MODE` and a `load:race` script are **not implemented**.
 Details and verification SQL: `docs/LOAD_TEST_PLAN.md`.
+
+## Web frontend
+`npm start`, then open `http://localhost:3000`. Demo logins (after `npm run db:seed`) are listed in the README.
+Browser tests run with `npm run e2e`; install Chromium once with `npx playwright install chromium`.
 
 ## Troubleshooting
 | Symptom | Likely cause | Fix |

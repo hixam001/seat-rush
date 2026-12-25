@@ -195,6 +195,23 @@ async function startStack() {
     return { eventId };
   }
 
+  /** Department (created once per name) + staff member, inserted as the setup superuser. */
+  async function staff({ firstName, lastName, managerId = null, dept = `E2E Ops ${tag}` }) {
+    seq += 1;
+    const { rows: [r] } = await admin.query(
+      `WITH d AS (INSERT INTO departments (dept_name, location) VALUES ($1, 'Lahore')
+         ON CONFLICT (dept_name) DO UPDATE SET location = EXCLUDED.location RETURNING dept_id)
+       INSERT INTO staff (first_name, last_name, email, dept_id, salary, hire_date, manager_id)
+       VALUES ($2, $3, $4, (SELECT dept_id FROM d), 100000, DATE '2024-01-15', $5) RETURNING staff_id`,
+      [dept, firstName, lastName, `staff.${seq}.${tag}@e2e.seatrush.test`.toLowerCase(), managerId]);
+    return { staffId: Number(r.staff_id) };
+  }
+
+  /** REFRESH mv_daily_sales as the owner (seatrush_app cannot and is not granted to). */
+  async function refreshDailySales() {
+    await admin.query('REFRESH MATERIALIZED VIEW mv_daily_sales');
+  }
+
   /** Poll fn() until it returns a truthy value. */
   async function eventually(fn, timeoutMs = 15000) {
     const deadline = Date.now() + timeoutMs;
@@ -222,7 +239,9 @@ async function startStack() {
     return a;
   }
 
-  return { tag, env, app, admin, mongoDb, http, user, event, eventually, extraApp, freePort, stop };
+  return {
+    tag, env, app, admin, mongoDb, http, user, event, staff, refreshDailySales, eventually, extraApp, freePort, stop,
+  };
 }
 
 module.exports = { startStack };

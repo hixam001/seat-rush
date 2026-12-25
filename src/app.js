@@ -5,12 +5,14 @@
  * Routes are mounted under /api/v1 (contract base path) and /api (alias).
  */
 
+const path = require('node:path');
 const express = require('express');
 const { createAuthRouter } = require('./routes/auth');
 const { createEventsRouter } = require('./routes/events');
 const { createSeatsRouter, createBookingsRouter } = require('./routes/bookings');
 const { createReviewsRouter, createEventReviewsRouter } = require('./routes/reviews');
 const { createDashboardRouter } = require('./routes/dashboard');
+const { createAdminRouter } = require('./routes/admin');
 const { notFound, errorHandler } = require('./middleware/errors');
 
 /**
@@ -20,11 +22,12 @@ const { notFound, errorHandler } = require('./middleware/errors');
  * @param {object} [deps.events] events repository (search, findById, availability)
  * @param {object} [deps.bookings] bookings repository (seats, create, cancel, maxSeats)
  * @param {object} [deps.reviews] reviews repository (create, list, findById, remove)
- * @param {object} [deps.dashboard] dashboard repository (get)
+ * @param {object} [deps.dashboard] dashboard repository (get, listEvents)
+ * @param {object} [deps.admin] admin repository (staff, dailySales)
  * @param {number} [deps.bcryptRounds]
  * @param {object} [deps.logger]
  */
-function createApp({ users, tokens, events, bookings, reviews, dashboard, bcryptRounds, logger } = {}) {
+function createApp({ users, tokens, events, bookings, reviews, dashboard, admin, bcryptRounds, logger } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -63,9 +66,35 @@ function createApp({ users, tokens, events, bookings, reviews, dashboard, bcrypt
     app.use('/api/organizer', dashboardRouter);
   }
 
+  if (admin) {
+    const adminRouter = createAdminRouter({ admin, tokens });
+    app.use('/api/v1/admin', adminRouter);
+    app.use('/api/admin', adminRouter);
+  }
+
+  serveFrontend(app);
+
   app.use(notFound);
   app.use(errorHandler(logger));
   return app;
+}
+
+/**
+ * Static web frontend: public/ is the single-page app, web/ holds the shared
+ * design system (served under /ui). /api paths are never answered from here.
+ */
+function serveFrontend(app) {
+  const root = path.join(__dirname, '..');
+  const setHeaders = (res, file) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (file.endsWith('.mjs')) res.type('text/javascript');
+  };
+  app.use('/ui', express.static(path.join(root, 'web'), { setHeaders }));
+  app.use(express.static(path.join(root, 'public'), { setHeaders }));
+  app.get(/^(?!\/(api|ui)(\/|$))/, (req, res, next) => {
+    if (!(req.get('accept') || '').includes('text/html')) return next();
+    return res.sendFile(path.join(root, 'public', 'index.html'));
+  });
 }
 
 function main() {
@@ -79,6 +108,7 @@ function main() {
   const { createBookingsRepo } = require('./repositories/bookings');
   const { createReviewsRepo } = require('./repositories/reviews');
   const { createDashboardRepo } = require('./repositories/dashboard');
+  const { createAdminRepo } = require('./repositories/admin');
   const { startHoldSweeper } = require('./workers/holds');
 
   const pool = createPool(config);
@@ -95,6 +125,7 @@ function main() {
     bookings,
     reviews: createReviewsRepo({ mongoDb, pool, logger: defaultLogger }),
     dashboard: createDashboardRepo({ pool, mongoDb, logger: defaultLogger }),
+    admin: createAdminRepo({ pool }),
     logger: defaultLogger,
   });
   app.listen(config.PORT, () => defaultLogger.info('SeatRush API listening', { port: config.PORT }));
