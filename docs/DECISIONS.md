@@ -33,7 +33,7 @@
 **Status:** Accepted · **Context:** Buyers need time to pay without losing seats. **Decision:** `held` status with `held_until` (default 10 minutes); expiry uses database time. **Consequences:** Needs a sweeper (implemented: `src/workers/holds.js`, every 30 s inside the API process) and handling of `HOLD_EXPIRED`.
 
 ## ADR-011: Demo modes behind a flag
-**Status:** Not implemented · **Context:** The showcase wanted unsafe booking paths for comparison. **Decision (never built):** a `POST /demo/bookings` route enabled only by `DEMO_MODE=true`. **Outcome:** no such route, no alternative booking modes and no index-dropping script exist; `DEMO_MODE` is parsed but unused. The only booking path is the locked one (ADR-003), so no unsafe code ships.
+**Status:** Not implemented · **Context:** The showcase wanted unsafe booking paths for comparison. **Decision (never built):** a `POST /demo/bookings` route enabled only by `DEMO_MODE=true`. **Outcome:** no such route, no alternative booking modes and no index-dropping script exist; `DEMO_MODE` now only turns on the read-only Under the hood views. The only booking path is the locked one (ADR-003), so no unsafe code ships.
 
 ## ADR-012: Settled by the code
 **Status:** Accepted · Records the open decisions the implementation has already answered.

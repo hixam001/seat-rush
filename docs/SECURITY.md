@@ -14,7 +14,7 @@
 | Database access | API connects as `PG_USER` (`seatrush_app` in `.env.example`); humans use role-specific logins; analyst role cannot read `payments` or `users.password_hash` |
 | Secrets | `.env` only, listed in `.gitignore`; `.env.example` holds placeholders |
 | Errors | Uniform JSON; no stack traces or SQL text in responses |
-| Demo code | Not implemented: `/demo/bookings` does not exist, so no unsafe code path ships (`DEMO_MODE` is unused) |
+| Demo code | No unsafe booking path ships (`/demo/bookings` does not exist). `DEMO_MODE=true` (ignored in production) adds read-only views: `GET /demo/traces` (by random trace id; personal values hidden) and `GET /demo/events/:id/state` (any signed-in user; no names or emails). Local demos only |
 | Audit | Triggers log changes to bookings, payments, staff |
 | Logs | No per-request logging; the logger never receives tokens, passwords or request bodies |
 
