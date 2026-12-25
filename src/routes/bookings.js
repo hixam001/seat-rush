@@ -6,6 +6,7 @@
  *   POST /bookings                   201 booking · 400 · 401 · 404 · 409 · 503
  *   POST /bookings/:bookingId/pay    200 { bookingId, status, paymentId, confirmedAt } · 400 · 401 · 403 · 404 · 409
  *   POST /bookings/:bookingId/cancel 200 { bookingId, status } · 401 · 403 · 404 · 409
+ *   GET  /bookings                   200 { items, page, limit, total } · 400 · 401 (caller's own, newest first)
  *   GET  /bookings/:bookingId        200 booking · 400 · 401 · 403 · 404 (owner, box_office, admin)
  * userId always comes from the token, never from the body.
  */
@@ -15,7 +16,7 @@ const { ApiError } = require('../errors/codes');
 const { requireAuth } = require('../middleware/auth');
 const { validateEventId } = require('../events/validation');
 const {
-  validateSeatQuery, validateBookingRequest, validateBookingId, validatePaymentRequest,
+  validateSeatQuery, validateBookingRequest, validateBookingId, validatePaymentRequest, validateListQuery,
 } = require('../bookings/validation');
 
 function wrap(fn) {
@@ -47,6 +48,11 @@ function createBookingsRouter({ bookings, tokens }) {
       bookingId: b.bookingId, status: b.status, eventId: b.eventId,
       seats: b.seats, totalAmount: b.totalAmount, expiresAt: b.expiresAt,
     });
+  }));
+
+  router.get('/', wrap(async (req, res) => {
+    const query = validateListQuery(req.query);
+    res.status(200).json(await bookings.listForUser(req.auth.userId, query));
   }));
 
   router.get('/:bookingId', wrap(async (req, res) => {

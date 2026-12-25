@@ -93,7 +93,38 @@ function createDashboardRepo({ pool, mongoDb, logger = { error() {} } }) {
     return out;
   }
 
-  return { get };
+  /**
+   * Events owned by `organizerId` (null = every event, for admin), with sales counts
+   * and revenue from `v_event_revenue`. Role checks happen in the route.
+   * @param {number|null} organizerId
+   */
+  async function listEvents(organizerId) {
+    let rows;
+    try {
+      ({ rows } = await pool.query(
+        `SELECT event_id, title, category, status, starts_at, venue_name, city, organizer_id,
+                total_seats, tickets_sold, seats_held, seats_available, confirmed_bookings, revenue
+           FROM v_event_revenue WHERE ($1::int IS NULL OR organizer_id = $1::int)
+          ORDER BY starts_at DESC, event_id DESC`,
+        [organizerId],
+      ));
+    } catch (err) {
+      if (isConnectionError(err)) throw new ApiError('DB_UNAVAILABLE');
+      throw err;
+    }
+    return {
+      items: rows.map((r) => ({
+        eventId: Number(r.event_id), title: r.title, category: r.category, status: r.status,
+        startsAt: r.starts_at instanceof Date ? r.starts_at.toISOString() : r.starts_at,
+        venueName: r.venue_name, city: r.city, organizerId: Number(r.organizer_id),
+        totalSeats: Number(r.total_seats), ticketsSold: Number(r.tickets_sold), seatsHeld: Number(r.seats_held),
+        seatsAvailable: Number(r.seats_available), confirmedBookings: Number(r.confirmed_bookings),
+        revenue: Number(r.revenue),
+      })),
+    };
+  }
+
+  return { get, listEvents };
 }
 
 module.exports = { createDashboardRepo };
