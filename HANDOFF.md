@@ -67,3 +67,30 @@ Fixture rows need a role that may insert events (`postgres` or `seatrush_admin`)
 
 ## 8. Definition of done for the project
 SRD acceptance check passes (all five points), test plan results recorded honestly, load results logged, and the operator has rehearsed the demo and the lab query bank.
+
+## t_6a31c49b: mongodb 7.0.0 breaking changes, checked against the official notes
+
+Source: GitHub release v7.0.0 (api.github.com/repos/mongodb/node-mongodb-native/releases/tags/v7.0.0), "ALL BREAKING CHANGES" list. Usage was found with grep over src/ db/ scripts/ tests/ e2e/.
+
+| Breaking change | Impact here |
+|---|---|
+| NODE-7174 Node 16/18 dropped, Node >=20.19.0 required | Handled: package.json engines `>=20.19.0`; README/docs updated in 8022b98. |
+| NODE-7286 bson / mongodb-connection-string-url 7.0 | Only `ObjectId` is used (src/repositories/reviews.js:12,173,183; tests/reviews/fakes.js:9-33). It is imported from `mongodb`, so it is the same bson instance and `instanceof` still works. No direct `bson` dependency. |
+| NODE-7150 peer dependency matrix update | No optional peers installed (no kerberos, snappy, zstd, aws-sdk or client-encryption). |
+| NODE-7046 / NODE-6988 / NODE-7047 AWS auth changes | Not applicable: no `authMechanism` or MONGODB-AWS anywhere. Every client is `new MongoClient(uri, { serverSelectionTimeoutMS })` (src/db/mongo.js:12, scripts/stack.js:60,83, db/mongo/setup.js:76, tests/setup.js:51, e2e/harness.js:131, etc.). |
+| NODE-6473 MONGODB-CR removed | Not applicable: no auth mechanism is set. |
+| NODE-5510 change stream options no longer filtered | Not applicable: no `.watch(` calls. |
+| NODE-6296 no default getMore batchSize of 1000 | Results are unchanged; only the getMore batch sizing changes. Cursors use toArray/find. `batchSize` in src/workers/outbox-core.js is a Postgres LIMIT, not a cursor option. |
+| NODE-4808 stream() transform removed | Not applicable: no `.stream(` calls. |
+| NODE-6377 noResponse removed | Not applicable: not used. |
+| NODE-5994 ClientMetadata properties removed | Not applicable: not used. |
+| NODE-7016 `beta` namespace removed | Not applicable: not imported. |
+| NODE-4184 aggregate + writeConcern + explain no longer throws | Not applicable: explain is used only on find cursors (tests/db/mongo.test.js:122-178, scripts/load/mongo-explain.js), with no writeConcern. |
+| NODE-7043/7217/6065/6584 client-encryption v7, error types, AutoEncryption typings | Not applicable: no CSFLE or autoEncryption. |
+| NODE-6334 PoolRequstedRetry renamed | Not applicable: no error-label checks. |
+| NODE-5545 deprecated objects removed | Not applicable: grep finds none of the removed exports. Only MongoClient and ObjectId are imported. |
+| (non-breaking) NODE-4243 drop() returns false on ns not found | Safe: tests/helpers/db.js:53 drops only the collections listed by `collections()`, and nothing relies on the throw. |
+
+Skipped tests: `npm test` skips 12 on both dev (mongodb 6.22.0) and this branch (7.10.1). These are the DB-backed files that skip without SEATRUSH_REQUIRE_DB, so the skips come from the environment and not from the upgrade. The same dev checkout also showed 1 failure in that run. It was not investigated because the temporary checkout was cleaned up.
+
+Checks on this branch: lint clean; `npm test` 180 tests, 168 pass, 0 fail, 12 skipped; `npm run e2e` 11/11 pass; `npm audit --omit=dev` "found 0 vulnerabilities"; installed mongodb 7.10.1.
