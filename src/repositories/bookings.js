@@ -68,6 +68,17 @@ const ITEMS_SQL = `
   FROM booking_items bi JOIN seats s ON s.seat_id = bi.seat_id
   WHERE bi.booking_id = $1 ORDER BY bi.seat_id`;
 
+const LIST_SQL = `
+  SELECT b.booking_id, b.event_id, e.title, e.starts_at, b.status, b.total_amount,
+         b.created_at, b.expires_at, b.confirmed_at,
+         (SELECT COUNT(*)::INT FROM booking_items bi WHERE bi.booking_id = b.booking_id AND bi.is_active) seat_count
+  FROM bookings b JOIN events e ON e.event_id = b.event_id
+  WHERE b.user_id = $1
+  ORDER BY b.created_at DESC, b.booking_id DESC
+  LIMIT $2 OFFSET $3`;
+
+const COUNT_SQL = 'SELECT COUNT(*)::INT AS n FROM bookings WHERE user_id = $1';
+
 /**
  * @param {import('pg').Pool} pool
  * @param {{holdMinutes?: number, maxSeats?: number}} [opts]
@@ -181,6 +192,24 @@ function createBookingsRepo(pool, { holdMinutes = 10, maxSeats = 6 } = {}) {
           totalAmount: b.totalAmount, expiresAt: b.expiresAt, payment,
           createdAt: b.createdAt, confirmedAt: b.confirmedAt,
         };
+      } catch (err) {
+        throw mapBookingError(err);
+      }
+    },
+
+    /** The caller's own bookings, newest first, paged: { items, page, limit, total }. */
+    async listForUser(userId, { page, limit }) {
+      try {
+        const [list, count] = await Promise.all([
+          pool.query(LIST_SQL, [userId, limit, (page - 1) * limit]),
+          pool.query(COUNT_SQL, [userId]),
+        ]);
+        const items = list.rows.map((r) => ({
+          bookingId: Number(r.booking_id), status: r.status, eventId: Number(r.event_id), eventTitle: r.title,
+          eventStartsAt: toIso(r.starts_at), seatCount: Number(r.seat_count), totalAmount: toNum(r.total_amount),
+          createdAt: toIso(r.created_at), expiresAt: toIso(r.expires_at), confirmedAt: toIso(r.confirmed_at) ?? null,
+        }));
+        return { items, page, limit, total: Number(count.rows[0].n) };
       } catch (err) {
         throw mapBookingError(err);
       }
