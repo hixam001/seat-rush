@@ -3,7 +3,7 @@
 > Status: v0.2. Commands below match the scripts in `package.json` and were run on 2026-12-24 (output in `scripts/load/results/dryrun-2026-12-24/`).
 
 ## Prerequisites
-- Node.js 20 LTS or newer, npm
+- Node.js 20.19.0 or newer (the `mongodb` 7 driver requires it), npm
 - PostgreSQL 15 or newer (`psql` on PATH)
 - MongoDB 6 or newer. A standalone server runs the app, tests and load scripts; a **replica set** is only needed for lab exercise 13.5 (transactions). Atlas also works
 - `mongosh` (required: `npm run lab:seed:mongo` and `lab:verify:mongo` run it; also used below for `rs.initiate`)

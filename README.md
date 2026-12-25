@@ -37,7 +37,7 @@ SeatRush is an event-ticketing backend built for the *Advanced Database Manageme
 | [`HANDOFF.md`](HANDOFF.md) | Current state, next steps, open questions |
 
 ## Quick start
-Prerequisites: Node.js 20+, PostgreSQL 15+ (server and `psql`), MongoDB 6+ (a standalone server is enough) and
+Prerequisites: Node.js 20.19.0+ (required by the `mongodb` 7 driver), PostgreSQL 15+ (server and `psql`), MongoDB 6+ (a standalone server is enough) and
 `mongosh` (required by `npm run lab:seed:mongo` and `lab:verify:mongo`).
 
 ```bash
@@ -119,7 +119,7 @@ npm run test:integration  # needs the configured databases (PG_* / MONGO_*); see
 More: `docs/SETUP.md` (setup, load tests, troubleshooting) and `docs/HANDOVER.md`.
 
 ## Tech stack
-Node.js 20 · Express · PostgreSQL 15+ (`pg`) · MongoDB 6+, standalone is enough (`mongodb` driver; no MongoDB transactions) · JWT + bcrypt · custom Node load scripts (`scripts/load/`).
+Node.js 20.19.0+ · Express · PostgreSQL 15+ (`pg`) · MongoDB 6+, standalone is enough (`mongodb` driver; no MongoDB transactions) · JWT + bcrypt · custom Node load scripts (`scripts/load/`).
 
 ## Conventions
 IDs from PostgreSQL are the source of truth; MongoDB documents reference them as `pgEventId`, `pgUserId`, `pgBookingId`. Questions still open are marked `[DECIDE]` in the docs.
