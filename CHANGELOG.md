@@ -102,3 +102,6 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] Deliver 2/4: remove dead code safely (t_952a4c9c, 2026-12-25)
   - Files: docs/DEADCODE.md, src/bookings/validation.js, src/config/index.js, src/events/validation.js, src/repositories/events.js, src/repositories/reviews.js, src/reviews/validation.js, src/workers/holds.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Deliver 3/4: time and space efficiency pass (t_6d5adc0f, 2026-12-25)
+  - Files: db/mongo/collections.js, docs/03_DATA_MODEL.md, docs/PERFORMANCE.md, tests/db/mongo.test.js
+  - Verified by the factory: checks passed and reviewed before merge
