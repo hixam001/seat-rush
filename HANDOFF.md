@@ -1,6 +1,12 @@
 # Handoff: SeatRush
 
-> Last updated: 2026-12-24 · Version: 0.1.0 + Unreleased (code complete for the MVP) · Owner: Hisham Ahmed
+> Last updated: 2026-12-25 · Version: 0.1.0 + Unreleased (code complete for the MVP) · Owner: Hisham Ahmed
+
+**Delivery status: COMPLETE.** All four factory delivery stages are merged or committed on `dev`: 1/4 wire-up audit
+and e2e tests (#16), 2/4 dead code removal (#17), 3/4 efficiency pass (#18), 4/4 final verification and handover
+(ticket t_a60d13dd). How to run, test and configure, every environment variable, stage history, test results and
+open risks: `docs/HANDOVER.md`. Note: `db/postgres/roles.sql` no longer sets `<role>_dev` passwords; set role
+passwords with `ALTER ROLE` after `npm run db:setup`.
 
 ## 1. Where things stand
 - **Done and merged to `dev`:** PostgreSQL and MongoDB layers, auth, events, bookings, payments, reviews, organizer dashboard, outbox worker, `lab_practice` labs 1-13, load scripts L1-L8 + `load:verify`, integration tests, demo dry run. List: `CHANGELOG.md` (Factory log).
@@ -48,7 +54,7 @@ Lab manuals: due 23-Dec-2026, 11:59 pm, Word `.docx` only, strict file naming, U
 ## 7. How to resume
 ```bash
 npm ci
-export PG_DATABASE=seatrush_it PG_USER=postgres PG_PASSWORD=... MONGO_URI=mongodb://localhost:27017 MONGO_DB=seatrush JWT_SECRET=...
+export PG_DATABASE=seatrush_it PG_USER=postgres PG_PASSWORD=<postgres password> MONGO_URI=mongodb://localhost:27017 MONGO_DB=seatrush JWT_SECRET=<random 32+ bytes>
 npm run db:setup                       # creates the database if missing, applies db/postgres/*.sql
 npm run lint && npm test               # unit tests; integration files skip without SEATRUSH_REQUIRE_DB
 npm run test:integration               # T1-T10, D1-D7 against the real databases (also seeds PostgreSQL)
