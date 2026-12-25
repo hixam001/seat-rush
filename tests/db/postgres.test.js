@@ -111,12 +111,12 @@ describe('PostgreSQL database layer', () => {
       { venues: 12, events: 150, users: 5000, departments: 6, staff: 40 });
   });
 
-  dbTest('schema: 13 tables, monthly audit_log partitions, and required indexes', async () => {
+  dbTest('schema: 14 tables, monthly audit_log partitions, and required indexes', async () => {
     const tbls = await q(`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='seatrush' AND c.relkind IN ('r','p') AND NOT c.relispartition ORDER BY c.relname`);
     assert.deepEqual(tbls.rows.map((r) => r.relname), [
       'audit_log', 'booking_items', 'bookings', 'departments', 'event_seats', 'events',
-      'outbox', 'payments', 'salary_history', 'seats', 'staff', 'users', 'venues',
+      'organizer_logins', 'outbox', 'payments', 'salary_history', 'seats', 'staff', 'users', 'venues',
     ]);
     assert.ok((await q1(`SELECT COUNT(*)::int c FROM pg_inherits i JOIN pg_class p ON p.oid=i.inhparent
       JOIN pg_namespace n ON n.oid=p.relnamespace WHERE n.nspname='seatrush' AND p.relname='audit_log'`)).c >= 25);
@@ -290,13 +290,13 @@ describe('PostgreSQL database layer', () => {
       ['seatrush_boxoffice', null,
         [['SELECT COUNT(*)::int c FROM (SELECT 1 FROM v_booking_details LIMIT 3) t', (r) => r.c === 3]],
         [`UPDATE bookings SET status='cancelled' WHERE booking_id=1`, 'SELECT cancel_booking(1,101)', 'SELECT * FROM payments', 'SELECT * FROM users']],
-      ['seatrush_organizer', `SET LOCAL seatrush.organizer_id='2'`,
+      ['seatrush_organizer', `INSERT INTO organizer_logins (login_role, organizer_id) VALUES (session_user, 2)`,
         [['SELECT ARRAY_AGG(DISTINCT organizer_id) ids FROM v_event_revenue', (r) => r.ids.length === 1 && r.ids[0] === 2]],
         ['SELECT * FROM payments', 'SELECT * FROM users', 'SELECT * FROM bookings']],
     ]) {
       await inTx(async (c) => {
+        if (guc) await c.query(guc); // setup as the connecting superuser (maps this login to organizer 2)
         await c.query(`SET LOCAL ROLE ${role}`);
-        if (guc) await c.query(guc);
         for (const [sql, ok] of allowed) assert.ok(ok((await c.query(sql)).rows[0]));
         for (const sql of denied) await txErr(c, sql, { code: '42501' });
       });

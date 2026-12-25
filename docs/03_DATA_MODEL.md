@@ -99,7 +99,8 @@
 | `outbox.created_at`, `processed_at` | timestamptz | `processed_at IS NULL` = pending |
 
 ## Views, functions, triggers (names reserved)
-- **Views:** `v_event_revenue`, `v_available_seats`, `v_staff_directory` (no salary), `v_org_hierarchy` (recursive), `v_booking_details`. **Materialized:** `mv_daily_sales`.
+- **Views:** `v_event_revenue`, `v_available_seats` (both limited to the caller's own events for organizer logins, through `v_organizer_scope` and table `organizer_logins`; see docs/SECURITY.md), `v_staff_directory` (no salary), `v_org_hierarchy` (recursive), `v_booking_details`. **Materialized:** `mv_daily_sales`.
+- **`organizer_logins`:** `login_role` (name, PK) → `organizer_id` (FK `users.user_id`, cascade). It maps a database login to the organizer whose rows it may see.
 - **Functions/procedures:** `book_seats`, `book_best_available`, `confirm_booking`, `cancel_booking`, `release_expired_holds`.
 - **Triggers:** `fn_audit` on `bookings`, `payments`, `staff`; `fn_salary_validate` and `fn_salary_history` on `staff`; `fn_event_sold_out` on `event_seats`; `fn_outbox_booking` on `bookings`.
 - **Database roles:** `seatrush_app` (API login), `seatrush_admin`, `seatrush_organizer`, `seatrush_boxoffice`, `seatrush_analyst`.
