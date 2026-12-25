@@ -137,3 +137,6 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] API: my bookings, my events, staff directory, daily sales report (t_a1f392d7, 2026-12-25)
   - Files: docs/02_API_CONTRACT.md, e2e/api-new-endpoints.test.js, e2e/harness.js, src/app.js, src/bookings/validation.js, src/repositories/admin.js, src/repositories/bookings.js, src/repositories/dashboard.js, src/routes/admin.js, src/routes/bookings.js, src/routes/dashboard.js, tests/admin/admin.test.js, tests/bookings/list.test.js, tests/dashboard/organizer-events.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Seed-only demo logins for customer, organizer, admin, box_office (t_65667e62, 2026-12-25)
+  - Files: README.md, db/mongo/seed.js, db/postgres/seed.sql, docs/SETUP.md, tests/seed/demo-logins.test.js
+  - Verified by the factory: checks passed and reviewed before merge

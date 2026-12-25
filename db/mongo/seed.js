@@ -43,6 +43,9 @@ const ATTRIBUTES = {
 };
 function pickFixed(n, arr) { return arr[n % arr.length]; }
 
+/** Demo organizer (pg user 4998) owns event 140, as in db/postgres/seed.sql. */
+const DEMO_ORGANIZER_EVENTS = { 140: 4998 };
+
 /** One event_catalog document per PostgreSQL event. */
 function catalogDocs(now) {
   return mirror.EVENTS.map((ev) => {
@@ -56,6 +59,7 @@ function catalogDocs(now) {
         ? 'An evening of classic qawwali under the stars, featuring live harmonium and tabla.'
         : `${ev.title} at ${v.name}, ${v.city}. A ${ev.category} event for the whole city.`,
       category: ev.category,
+      pgOrganizerId: DEMO_ORGANIZER_EVENTS[e] || ev.organizerId,
       tags: isQawwali ? ['live', 'qawwali'] : ['live', ev.category, v.city.toLowerCase()],
       city: v.city,
       venue: { pgVenueId: v.pgVenueId, name: v.name, location: { type: 'Point', coordinates: [v.lng, v.lat] } },
