@@ -1,6 +1,20 @@
 -- SeatRush PostgreSQL Views and Materialized Views (docs/03_DATA_MODEL.md)
 SET search_path TO seatrush;
 
+-- Organizer isolation scope for the current session (one row; not granted to anyone).
+-- restricted: the session is an organizer login (listed in organizer_logins, or a
+--   non-superuser member of seatrush_organizer, including that role itself or SET ROLE to it).
+-- organizer_id: taken only from organizer_logins for session_user, which SET / SET ROLE
+--   cannot change; NULL (no rows) when the login is not mapped. No GUC is consulted.
+CREATE OR REPLACE VIEW seatrush.v_organizer_scope AS
+SELECT (
+         EXISTS (SELECT 1 FROM seatrush.organizer_logins m WHERE m.login_role IN (session_user, current_user))
+         OR EXISTS (SELECT 1 FROM pg_roles o JOIN pg_roles cu ON cu.rolname = current_user
+                    WHERE o.rolname = 'seatrush_organizer' AND NOT cu.rolsuper
+                      AND pg_has_role(current_user, o.oid, 'MEMBER'))
+       ) AS restricted,
+       (SELECT m.organizer_id FROM seatrush.organizer_logins m WHERE m.login_role = session_user) AS organizer_id;
+
 CREATE OR REPLACE VIEW seatrush.v_event_revenue AS
 SELECT e.event_id, e.title, e.category, e.status, e.starts_at, e.base_price,
        e.venue_id, v.name venue_name, v.city, e.organizer_id, u.full_name organizer_name,
@@ -14,14 +28,16 @@ LEFT JOIN (
   FROM event_seats GROUP BY event_id
 ) ss USING (event_id)
 LEFT JOIN (SELECT event_id, COUNT(*) cnt, SUM(total_amount) rev FROM bookings WHERE status = 'confirmed' GROUP BY event_id) bs USING (event_id)
-WHERE e.organizer_id = COALESCE(NULLIF(current_setting('seatrush.organizer_id', true), '')::INT, e.organizer_id);
+CROSS JOIN seatrush.v_organizer_scope sc
+WHERE NOT sc.restricted OR e.organizer_id = sc.organizer_id;
 
 CREATE OR REPLACE VIEW seatrush.v_available_seats AS
 SELECT es.event_id, e.title event_title, e.status event_status, e.starts_at,
        s.venue_id, v.name venue_name, v.city, es.seat_id, s.section, s.row_label, s.seat_number,
        (s.section || '-' || s.row_label || '-' || s.seat_number) seat_label, s.tier, es.price, es.status
 FROM event_seats es JOIN seats s USING (seat_id) JOIN events e USING (event_id) JOIN venues v ON v.venue_id = s.venue_id
-WHERE es.status = 'available' AND e.organizer_id = COALESCE(NULLIF(current_setting('seatrush.organizer_id', true), '')::INT, e.organizer_id);
+CROSS JOIN seatrush.v_organizer_scope sc
+WHERE es.status = 'available' AND (NOT sc.restricted OR e.organizer_id = sc.organizer_id);
 
 CREATE OR REPLACE VIEW seatrush.v_staff_directory AS
 SELECT st.staff_id, st.user_id, st.first_name, st.last_name, (st.first_name || ' ' || st.last_name) full_name,

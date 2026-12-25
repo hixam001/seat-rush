@@ -27,6 +27,24 @@
 | `seatrush_boxoffice` | Read `v_booking_details` | Modify bookings |
 | `seatrush_analyst` | Read reporting views and materialized views | Read `payments`, `users` |
 
+### Organizer data isolation (`v_event_revenue`, `v_available_seats`)
+These two views are the only ones granted to `seatrush_organizer` (`db/postgres/roles.sql`). Both join the one-row helper view `v_organizer_scope` (`db/postgres/views.sql`, granted to nobody) and keep a row only when `NOT restricted OR events.organizer_id = organizer_id`:
+
+- **`restricted`** is true when `session_user` or `current_user` is listed in table `seatrush.organizer_logins`, or `current_user` is a non-superuser member of `seatrush_organizer` (the role itself, a login granted it, or `SET ROLE seatrush_organizer`).
+- **`organizer_id`** is read only from `organizer_logins` for `session_user`, which `SET` and `SET ROLE` cannot change. An unmapped login gets `NULL`, so a restricted session with no mapping sees **no rows**.
+- No setting is read: `SET seatrush.organizer_id = ...` has no effect on any role (the old `current_setting('seatrush.organizer_id')` filter has been removed).
+- `organizer_logins` (`login_role NAME PRIMARY KEY`, `organizer_id` → `users.user_id`, `ON DELETE CASCADE`) is readable and writable (SELECT, INSERT, UPDATE, DELETE) only by `seatrush_admin` and the setup superuser; `db/postgres/roles.sql` revokes it explicitly from PUBLIC, `seatrush_app`, `seatrush_organizer`, `seatrush_boxoffice` and `seatrush_analyst`, and revokes `v_organizer_scope` from every role (including `seatrush_admin`). These grants are idempotent, so `npm run db:setup` can be re-run. `e2e/organizer-isolation.test.js` checks all of this.
+- `seatrush_admin`, `seatrush_app`, `seatrush_analyst` and superusers are not restricted and see every organizer, as before. The API's `GET /organizer/events/:id/dashboard` connects as `seatrush_app` and still checks ownership in the application.
+
+**Setting up an organizer login** (run as `postgres`; `CREATE ROLE` needs CREATEROLE, which `seatrush_admin` lacks, but `seatrush_admin` can do the `INSERT`. Replace the name, password and user id):
+
+```sql
+CREATE ROLE org_alice LOGIN PASSWORD '...' IN ROLE seatrush_organizer;
+INSERT INTO seatrush.organizer_logins (login_role, organizer_id) VALUES ('org_alice', 2);
+```
+
+Give each organizer its own login. Do not hand out the shared `seatrush_organizer` login: it has no mapping and sees nothing. To revoke access, `DELETE FROM seatrush.organizer_logins WHERE login_role = 'org_alice'` (the login then sees nothing) and/or `DROP ROLE org_alice`. `npm run db:setup` uses `CREATE TABLE IF NOT EXISTS` and `CREATE OR REPLACE VIEW`, so running it again keeps existing mappings. `npm run db:seed` truncates `users ... CASCADE`, which also empties `organizer_logins`.
+
 ## Known gaps (accepted for scope)
 No rate limiting, no account lockout, no HTTPS on localhost, no refresh tokens, simulated payments only, no secrets manager, no penetration testing.
 

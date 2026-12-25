@@ -118,3 +118,6 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] Deliver 4/4: final verification and handover (t_a60d13dd, 2026-12-25)
   - Files: HANDOFF.md, README.md, db/postgres/roles.sql, docs/HANDOVER.md, docs/SETUP.md, e2e/harness.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Fix: organizer data isolation in the database views (t_ecc9a27e, 2026-12-25)
+  - Files: db/postgres/roles.sql, db/postgres/schema.sql, db/postgres/views.sql, docs/03_DATA_MODEL.md, docs/SECURITY.md, e2e/organizer-isolation.test.js, tests/db/postgres.test.js
+  - Verified by the factory: checks passed and reviewed before merge

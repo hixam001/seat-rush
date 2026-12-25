@@ -161,3 +161,11 @@ CREATE INDEX IF NOT EXISTS idx_staff_dept ON staff (dept_id);
 CREATE INDEX IF NOT EXISTS idx_staff_manager ON staff (manager_id);
 CREATE INDEX IF NOT EXISTS idx_outbox_unprocessed ON outbox (outbox_id) WHERE processed_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_events_status_starts ON events (status, starts_at);
+
+-- Organizer data isolation (docs/SECURITY.md): maps a database login to the one
+-- organizer (users.user_id) whose rows it may see through the organizer views.
+-- Only seatrush_admin / the setup superuser can write it; organizer logins cannot read or change it.
+CREATE TABLE IF NOT EXISTS organizer_logins (
+  login_role NAME PRIMARY KEY,
+  organizer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE
+);
