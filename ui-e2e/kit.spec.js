@@ -27,7 +27,7 @@ function tabOrder(page) {
     main.getByRole('link', { name: 'Current page link' }),
     main.getByLabel('Email'),
     main.getByLabel('Full name'),
-    main.getByLabel('Password', { exact: true }),
+    main.locator('#kit-password'), // password inputs have no ARIA role; label text includes the aria-hidden '*'
     main.getByLabel('City', { exact: true }),
     main.getByLabel('Payment city'),
     main.getByRole('checkbox', { name: 'Concert' }),
