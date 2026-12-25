@@ -121,3 +121,6 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - [done] Fix: organizer data isolation in the database views (t_ecc9a27e, 2026-12-25)
   - Files: db/postgres/roles.sql, db/postgres/schema.sql, db/postgres/views.sql, docs/03_DATA_MODEL.md, docs/SECURITY.md, e2e/organizer-isolation.test.js, tests/db/postgres.test.js
   - Verified by the factory: checks passed and reviewed before merge
+- [done] Fix: make every documented command work as written (t_a409a7d2, 2026-12-25)
+  - Files: HANDOFF.md, README.md, docs/05_APP_FLOW.md, docs/HANDOVER.md, docs/LOAD_TEST_PLAN.md, docs/SETUP.md, scripts/lab-postgres.sh, scripts/load/lib.js, scripts/load/prepare.js, tests/unit/admin-scripts.test.js
+  - Verified by the factory: checks passed and reviewed before merge
