@@ -36,6 +36,7 @@
     "lab:verify:mongo": "bash scripts/lab-mongo.sh verify",
     "test:auth": "node --test tests/auth/",
     "start": "node src/app.js",
+    "app": "bash scripts/run.sh",
     "test:events": "node --test tests/events/",
     "test:bookings": "node --test tests/bookings/",
     "test:api:reviews": "node --test tests/reviews/",

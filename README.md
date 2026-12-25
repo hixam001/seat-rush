@@ -15,7 +15,14 @@ SeatRush is an event-ticketing backend built for the *Advanced Database Manageme
 - `lab_practice` schema and database so any lab query runs as written
 
 ## Web frontend
-`npm start`, then open `http://localhost:3000`. Demo logins (after `npm run db:seed`) are listed in the README.
+One command starts the web app, API and outbox worker (Ctrl+C stops them):
+```bash
+./scripts/run.sh
+```
+The first time, `./scripts/run.sh --setup` also creates the database and loads demo data. It replaces the data in your
+configured databases, asks before doing so, and needs `PGPASSWORD` (or `~/.pgpass`). `npm run app` is the same command.
+
+Or run `npm start`, then open `http://localhost:3000`. Demo logins (after `npm run db:seed`) are listed in the README.
 Browser tests run with `npm run e2e`; install Chromium once with `npx playwright install chromium`.
 
 ## Documentation
