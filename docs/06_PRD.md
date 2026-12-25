@@ -139,7 +139,7 @@ Context: the examiner asks what happens under load. The operator runs `npm run l
 - **Maintainability:** every table, collection, endpoint and decision documented; one command to rebuild both databases.
 
 ## 9. Dependencies and constraints
-- Node.js 20+, PostgreSQL 15+, MongoDB 6+ (a standalone server is enough; no MongoDB transaction is used; only lab exercise 13.5 needs a replica set).
+- Node.js 20.19.0+ (required by the `mongodb` 7 driver), PostgreSQL 15+, MongoDB 6+ (a standalone server is enough; no MongoDB transaction is used; only lab exercise 13.5 needs a replica set).
 - npm packages for the API, database drivers, auth, validation and load testing.
 - Localhost only: all services share one machine.
 - Examiner may phrase questions in Oracle syntax from the lab manuals; PostgreSQL is what runs.
