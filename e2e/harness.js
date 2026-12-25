@@ -138,7 +138,7 @@ async function startStack() {
   const env = {
     E2E_TMP: tmp, NODE_ENV: 'test', LOG_LEVEL: 'warn',
     PG_HOST: '127.0.0.1', PG_PORT: String(pg.port), PG_DATABASE: pg.database,
-    PG_USER: 'seatrush_app', PG_PASSWORD: 'seatrush_app_dev', PG_POOL_MAX: '10',
+    PG_USER: 'seatrush_app', PG_PASSWORD: crypto.randomBytes(16).toString('hex'), PG_POOL_MAX: '10',
     MONGO_URI: mongoUri, MONGO_DB: mongoDbName, JWT_SECRET: crypto.randomBytes(32).toString('hex'),
     JWT_EXPIRES_IN: '1h', HOLD_MINUTES: '10', MAX_SEATS_PER_BOOKING: '6', PAYMENT_FAILURE_RATE: '0',
     DEMO_MODE: 'false', OUTBOX_POLL_MS: '100',

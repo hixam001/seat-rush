@@ -14,7 +14,7 @@ npm run db:setup   # creates PG_DATABASE if missing, applies db/postgres/{schema
 npm run db:seed    # loads db/postgres/seed.sql, then MongoDB collections, indexes and seed (db/mongo/setup.js)
 ```
 Both use `PG_HOST`, `PG_PORT`, `PG_DATABASE` (default `seatrush`) and the admin user `SEATRUSH_SETUP_PG_USER` (default `postgres`; password from `PGPASSWORD` or `~/.pgpass`). The scripts are idempotent.
-`roles.sql` creates the `seatrush_*` roles only if they are missing (dev password `<role>_dev`); change those passwords before any shared use.
+`roles.sql` creates the `seatrush_*` roles only if they are missing, as `LOGIN` roles **without a password**. Set one for each role you connect as, e.g. `psql -U postgres -d seatrush -c "ALTER ROLE seatrush_app PASSWORD '...'"` (use the same value as `PG_PASSWORD`). Roles created before 2026-12-25 still have the old `<role>_dev` password: rotate it.
 Lab practice: `npm run lab:seed:postgres` / `npm run lab:verify:postgres` (schema `lab_practice`, files in `db/postgres/lab_practice/`; lab 6 needs a user with CREATEROLE).
 
 ## 2. MongoDB

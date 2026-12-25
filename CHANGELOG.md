@@ -3,6 +3,16 @@
 All notable changes to SeatRush are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Delivery
+- **Delivery complete (stages 1-4, 2026-12-25).** Stage 1 wire-up + e2e (#16), stage 2 dead code removal (#17),
+  stage 3 MongoDB review indexes (#18), stage 4 final verification and handover (`docs/HANDOVER.md`)
+
+### Security
+- `db/postgres/roles.sql` no longer sets the `<role>_dev` default password; roles are created without a password and
+  the operator sets one (`README.md`, `docs/SETUP.md`). Existing roles are unchanged
+
+### Documentation
+- `README.md` quick start rewritten to match the code and verified from a fresh clone; `docs/HANDOVER.md` added
 ### Added
 - `POST /events/:eventId/reviews` (contract path; uses the caller's confirmed booking for the event). A new review
   refreshes `event_catalog.rating`; the outbox worker creates a `notifications` document for `booking.confirmed`

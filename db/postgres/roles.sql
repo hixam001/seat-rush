@@ -6,7 +6,8 @@ DECLARE r TEXT;
 BEGIN
   FOREACH r IN ARRAY ARRAY['seatrush_app', 'seatrush_admin', 'seatrush_organizer', 'seatrush_boxoffice', 'seatrush_analyst'] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
-      EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', r, r || '_dev');
+      -- No password is set here: the operator sets one (ALTER ROLE ... PASSWORD), see docs/SETUP.md.
+      EXECUTE format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', r);
     END IF;
     EXECUTE format('ALTER ROLE %I SET search_path TO seatrush, public', r);
   END LOOP;
