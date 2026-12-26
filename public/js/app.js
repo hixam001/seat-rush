@@ -17,6 +17,7 @@ const ROUTES = [
   ['/register', 'auth', 'register'],
   ['/account', 'auth', 'account', { auth: true }],
   ['/organizer', 'organizer', 'events', { auth: true, roles: ['organizer', 'admin'] }],
+  ['/organizer/new', 'organizer', 'create', { auth: true, roles: ['organizer'] }],
   [`/organizer/${ID}`, 'organizer', 'dashboard', { auth: true, roles: ['organizer', 'admin'] }],
   ['/admin', 'admin', 'admin', { auth: true, roles: ['admin'] }],
   ['/demo', 'concurrency', 'demo', { auth: true }],

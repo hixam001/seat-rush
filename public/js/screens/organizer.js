@@ -1,14 +1,15 @@
-import { Link, Table, EmptyState, ErrorState } from '/ui/components/index.mjs';
-import { e, money, dateTime, figures, loadInto } from '../ui.js';
+import { Link, Table, EmptyState, ErrorState, Field, Select, Button } from '/ui/components/index.mjs';
+import { e, money, dateTime, figures, loadInto, checkForm, busy } from '../ui.js';
 
-export async function events({ root, api, setTitle }) {
+export async function events({ root, user, api, setTitle }) {
   setTitle('My events');
+  const create = user.role === 'organizer' ? `<p>${Link({ href: '#/organizer/new', label: 'Create event' })}</p>` : '';
   await loadInto(root, () => api('GET', '/organizer/events'), (data) => {
     if (data.items.length === 0) {
-      root.innerHTML = EmptyState({ title: 'You have no events yet', message: 'Events you organize appear here.' });
+      root.innerHTML = create + EmptyState({ title: 'You have no events yet', message: 'Events you organize appear here.' });
       return;
     }
-    root.innerHTML = Table({
+    root.innerHTML = create + Table({
       id: 'organizer-events',
       caption: 'Your events',
       rowHeaderKey: 'title',
@@ -28,6 +29,56 @@ export async function events({ root, api, setTitle }) {
       })),
     });
   }, { message: 'Loading your events…' });
+}
+
+export async function create({ root, api, setTitle, navigate }) {
+  setTitle('Create event');
+  await loadInto(root, () => api('GET', '/organizer/venues'), ({ items }) => {
+    if (items.length === 0) {
+      root.innerHTML = EmptyState({ title: 'No venues to choose from', message: 'A venue needs seats and a map location before it can hold an event.' });
+      return;
+    }
+    const categories = ['music', 'comedy', 'theatre', 'sports', 'conference', 'festival'];
+    root.innerHTML = `<form class="form" novalidate>
+      <div class="form-alert"></div>
+      ${Field({ id: 'title', label: 'Event name', required: true })}
+      ${Select({ id: 'category', label: 'Category', options: categories.map((c) => ({ value: c, label: c })) })}
+      ${Select({ id: 'venueId', label: 'Venue', options: items.map((v) => ({ value: v.venueId, label: `${v.name}, ${v.city} (${v.seats} seats)` })) })}
+      ${Field({ id: 'startsAt', label: 'Date and time', type: 'datetime-local', required: true })}
+      ${Field({ id: 'seats', label: 'Seats on sale', type: 'number', value: '10', required: true })}
+      ${Field({ id: 'price', label: 'Price per seat (PKR)', type: 'number', value: '1500', required: true })}
+      <div class="actions">${Button({ label: 'Create event', type: 'submit' })}${Link({ href: '#/organizer', label: 'Cancel' })}</div>
+    </form>`;
+    const form = root.querySelector('form');
+    const alert = root.querySelector('.form-alert');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      alert.innerHTML = '';
+      const value = (id) => form.querySelector(`#${id}`).value.trim();
+      const startsAt = new Date(value('startsAt'));
+      const seats = Number(value('seats'));
+      const price = Number(value('price'));
+      if (!checkForm(form, {
+        title: value('title') ? '' : 'Enter a name.',
+        startsAt: startsAt > new Date() ? '' : 'Choose a future date and time.',
+        seats: Number.isInteger(seats) && seats >= 1 ? '' : 'Enter a whole number, 1 or more.',
+        price: value('price') && price >= 0 ? '' : 'Enter a price, 0 or more.',
+      })) return;
+      await busy(form.querySelector('button'), async () => {
+        try {
+          const made = await api('POST', '/organizer/events', {
+            body: {
+              title: value('title'), category: value('category'), venueId: Number(value('venueId')),
+              startsAt: startsAt.toISOString(), seats, price,
+            },
+          });
+          navigate(`/events/${made.eventId}`, 'Event created.');
+        } catch (err) {
+          alert.innerHTML = ErrorState({ title: 'The event was not created', message: err.message });
+        }
+      });
+    });
+  });
 }
 
 export async function dashboard({ root, params: [eventId], api, setTitle }) {
