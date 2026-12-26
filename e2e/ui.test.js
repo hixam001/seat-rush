@@ -237,3 +237,18 @@ test('API paths keep their JSON 404 and the app is served at /', async () => {
   assert.strictEqual(root.status, 200);
   assert.match(await root.text(), /<title>SeatRush<\/title>/);
 });
+
+test('organizer creates an event that goes on sale', async () => {
+  const p = await ui.signedIn(organizer);
+  await p.goto('/#/organizer');
+  await p.getByRole('link', { name: 'Create event' }).click();
+  await heading(p, 'Create event');
+  await ui.check(p);
+  await p.getByLabel('Event name').fill('Button Made Night');
+  await p.getByLabel('Date and time').fill('2027-05-01T19:00');
+  await p.getByLabel('Seats on sale').fill('5');
+  await p.getByRole('button', { name: 'Create event' }).click();
+  await heading(p, 'Button Made Night');
+  await p.goto('/#/organizer');
+  await see(p.getByRole('link', { name: 'Dashboard for Button Made Night' }));
+});

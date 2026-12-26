@@ -59,7 +59,8 @@ GRANT EXECUTE ON FUNCTION
   book_best_available(INT, INT, INT, INT, INT),
   confirm_booking(BIGINT, INT, VARCHAR, VARCHAR),
   cancel_booking(BIGINT, INT),
-  release_expired_holds()
+  release_expired_holds(),
+  create_event(INT, INT, VARCHAR, VARCHAR, TIMESTAMPTZ, NUMERIC, INT)
 TO seatrush_app;
 
 GRANT SELECT ON v_event_revenue, v_available_seats TO seatrush_organizer;

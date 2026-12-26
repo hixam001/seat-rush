@@ -10,6 +10,8 @@
 
 const { ApiError } = require('../errors/codes');
 const { isConnectionError } = require('./users');
+const { mapBookingError } = require('./bookings');
+const { mapMongoError } = require('./events');
 
 const RECENT_REVIEWS = 5;
 
@@ -124,7 +126,61 @@ function createDashboardRepo({ pool, mongoDb, logger = { error() {} } }) {
     };
   }
 
-  return { get, listEvents };
+  async function listVenues() {
+    try {
+      const { rows } = await pool.query(
+        `SELECT v.venue_id, v.name, v.city, COUNT(s.seat_id)::int AS seats
+           FROM venues v JOIN seats s ON s.venue_id = v.venue_id
+          WHERE v.lat IS NOT NULL AND v.lng IS NOT NULL
+          GROUP BY v.venue_id ORDER BY v.name`,
+      );
+      return { items: rows.map((r) => ({ venueId: r.venue_id, name: r.name, city: r.city, seats: r.seats })) };
+    } catch (err) {
+      throw mapBookingError(err);
+    }
+  }
+
+  /**
+   * Create an on-sale event: the event and its seats in PostgreSQL, the listing
+   * in MongoDB `event_catalog`. The listing is written before COMMIT, so a
+   * MongoDB failure rolls PostgreSQL back.
+   */
+  async function createEvent(organizerId, input) {
+    const { title, category, startsAt, venueId, price, seats } = input;
+    let client;
+    let listed = null;
+    try {
+      client = await pool.connect();
+      await client.query('BEGIN');
+      const { rows } = await client.query('SELECT create_event($1, $2, $3, $4, $5, $6, $7) AS id',
+        [organizerId, venueId, title, category, startsAt, price, seats]);
+      const eventId = Number(rows[0].id);
+      const venue = (await client.query('SELECT name, city, lat, lng FROM venues WHERE venue_id = $1', [venueId])).rows[0];
+      try {
+        await mongoDb.collection('event_catalog').insertOne({
+          pgEventId: eventId, title, category, city: venue.city, tags: [],
+          venue: { pgVenueId: venueId, name: venue.name, location: { type: 'Point', coordinates: [Number(venue.lng), Number(venue.lat)] } },
+          startsAt, priceFrom: price, status: 'on_sale', updatedAt: new Date(),
+        });
+      } catch (err) {
+        throw mapMongoError(err);
+      }
+      listed = eventId;
+      await client.query('COMMIT');
+      return { eventId, title, seats };
+    } catch (err) {
+      if (client) await client.query('ROLLBACK').catch(() => {});
+      if (listed !== null) {
+        await mongoDb.collection('event_catalog').deleteOne({ pgEventId: listed })
+          .catch((e) => logger.error('create event: listing not removed', { eventId: listed, err: e.message }));
+      }
+      throw mapBookingError(err);
+    } finally {
+      if (client) client.release();
+    }
+  }
+
+  return { get, listEvents, listVenues, createEvent };
 }
 
 module.exports = { createDashboardRepo };

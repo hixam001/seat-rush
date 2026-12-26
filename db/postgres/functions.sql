@@ -161,3 +161,28 @@ BEGIN
   RETURN v_cnt;
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION seatrush.create_event(
+  p_organizer_id INT, p_venue_id INT, p_title VARCHAR, p_category VARCHAR,
+  p_starts_at TIMESTAMPTZ, p_price NUMERIC, p_seats INT
+) RETURNS INT LANGUAGE plpgsql SECURITY DEFINER SET search_path = seatrush, public AS $$
+DECLARE v_eid INT; v_made INT;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM venues WHERE venue_id = p_venue_id) THEN
+    RAISE EXCEPTION 'NOT_FOUND: Venue %', p_venue_id USING ERRCODE = 'P0002';
+  END IF;
+  IF p_seats IS NULL OR p_seats < 1 THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Invalid seat count' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO events (venue_id, organizer_id, title, category, starts_at, status, base_price)
+  VALUES (p_venue_id, p_organizer_id, p_title, p_category, p_starts_at, 'on_sale', p_price)
+  RETURNING event_id INTO v_eid;
+  INSERT INTO event_seats (event_id, seat_id, price)
+  SELECT v_eid, seat_id, p_price FROM seats WHERE venue_id = p_venue_id ORDER BY seat_id LIMIT p_seats;
+  GET DIAGNOSTICS v_made = ROW_COUNT;
+  IF v_made < p_seats THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: This venue has only % seats', v_made USING ERRCODE = '22023';
+  END IF;
+  RETURN v_eid;
+END;
+$$;
