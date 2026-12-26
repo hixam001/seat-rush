@@ -176,7 +176,7 @@ async function startStack() {
   /** Venue + seats + event (+ event_seats) in PostgreSQL and its catalog doc in MongoDB. */
   async function event({ title, organizerId, status = 'on_sale', seats = 12, city = 'Lahore', category = 'music' }) {
     const { rows: [r] } = await admin.query(
-      `WITH v AS (INSERT INTO venues (name, city, capacity) VALUES ($1 || ' Hall', $5, $2) RETURNING venue_id),
+      `WITH v AS (INSERT INTO venues (name, city, capacity, lat, lng) VALUES ($1 || ' Hall', $5, $2, 31.52, 74.35) RETURNING venue_id),
        s AS (INSERT INTO seats (venue_id, section, row_label, seat_number, tier)
          SELECT (SELECT venue_id FROM v), CASE WHEN g % 2 = 0 THEN 'B' ELSE 'A' END, 'R', g, 'standard'
            FROM generate_series(1, $2::int) g RETURNING seat_id),

@@ -82,4 +82,20 @@ function validateEventId(raw) {
   return n;
 }
 
-module.exports = { validateSearch, validateEventId };
+const CATEGORIES = ['music', 'comedy', 'theatre', 'sports', 'conference', 'festival'];
+
+/** Body of POST /organizer/events. */
+function validateNewEvent(body, now = new Date()) {
+  const b = body || {};
+  const title = typeof b.title === 'string' ? b.title.trim() : '';
+  if (!title || title.length > 150) throw bad('title must be 1 to 150 characters.');
+  if (!CATEGORIES.includes(b.category)) throw bad(`category must be one of: ${CATEGORIES.join(', ')}.`);
+  const startsAt = new Date(typeof b.startsAt === 'string' ? b.startsAt : NaN);
+  if (!(startsAt > now)) throw bad('startsAt must be a date in the future.');
+  if (!Number.isInteger(b.venueId) || b.venueId < 1 || b.venueId > 2147483647) throw bad('venueId must be a positive integer.');
+  if (typeof b.price !== 'number' || !(b.price >= 0 && b.price <= 1000000)) throw bad('price must be from 0 to 1000000.');
+  if (!Number.isInteger(b.seats) || b.seats < 1 || b.seats > 10000) throw bad('seats must be from 1 to 10000.');
+  return { title, category: b.category, startsAt, venueId: b.venueId, price: b.price, seats: b.seats };
+}
+
+module.exports = { validateSearch, validateEventId, validateNewEvent };

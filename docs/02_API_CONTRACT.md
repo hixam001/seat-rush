@@ -33,6 +33,8 @@ Codes (`src/errors/codes.js`): `VALIDATION_ERROR` 400 Â· `UNAUTHENTICATED` 401 Â
 | `DELETE /reviews/{id}` | bearer (`admin`) | `src/routes/reviews.js` |
 | `GET /organizer/events` | bearer (`organizer`, `admin`) | `src/routes/dashboard.js` |
 | `GET /organizer/events/{eventId}/dashboard` | bearer (event organizer or `admin`) | `src/routes/dashboard.js` |
+| `POST /organizer/events` | bearer (`organizer`) | `src/routes/dashboard.js` |
+| `GET /organizer/venues` | bearer (`organizer`) | `src/routes/dashboard.js` |
 | `GET /admin/staff` | bearer (`admin`) | `src/routes/admin.js` |
 | `GET /admin/reports/daily-sales` | bearer (`admin`) | `src/routes/admin.js` |
 
