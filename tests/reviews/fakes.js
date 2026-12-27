@@ -70,9 +70,21 @@ function createFakeMongo({ fail } = {}) {
   };
   const catalog = new Map();
   const eventCatalog = {
+    async findOneAndUpdate(filter, update) {
+      guard();
+      const doc = catalog.get(filter.pgEventId);
+      if (!doc) return null;
+      const next = { ...doc };
+      for (const [k, n] of Object.entries(update.$inc)) next[k] = (next[k] || 0) + n;
+      catalog.set(filter.pgEventId, next);
+      return { ...next, pgEventId: filter.pgEventId };
+    },
     async updateOne(filter, update) {
       guard();
-      catalog.set(filter.pgEventId, { ...(catalog.get(filter.pgEventId) || {}), ...update.$set });
+      const doc = catalog.get(filter.pgEventId);
+      const newer = filter.ratingVersion?.$not.$gte;
+      if (!doc || (newer !== undefined && doc.ratingVersion >= newer)) return { matchedCount: 0 };
+      catalog.set(filter.pgEventId, { ...doc, ...update.$set });
       return { matchedCount: 1 };
     },
   };

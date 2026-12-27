@@ -122,7 +122,7 @@ Embedded, flexible event description. One document per PostgreSQL event.
   "attributes": { "ageLimit": 12, "dressCode": "traditional" }, "media": [ { "type": "poster", "url": "..." } ],
   "priceFrom": 2500, "rating": { "avg": 4.6, "count": 31 }, "status": "on_sale", "updatedAt": "ISODate" }
 ```
-`attributes` intentionally differs by category (flexible schema). Indexes: unique `pgEventId`; `2dsphere` on `venue.location`; text on `title`, `description`, `tags`, `lineup.name`; `{ city:1, category:1, startsAt:1 }`; `{ category:1, startsAt:1 }`; `{ startsAt:1, pgEventId:1 }`. Written by `db:seed`; afterwards only `rating` is updated (on review create), so other PostgreSQL changes such as event status are not synced.
+`attributes` intentionally differs by category (flexible schema). Indexes: unique `pgEventId`; `2dsphere` on `venue.location`; text on `title`, `description`, `tags`, `lineup.name`; `{ city:1, category:1, startsAt:1 }`; `{ category:1, startsAt:1 }`; `{ startsAt:1, pgEventId:1 }`. Written by `db:seed`; afterwards only `rating` is updated (on review create and delete), so other PostgreSQL changes such as event status are not synced. The rating refresh also keeps two internal counters that the API does not return: `ratingSeq` (number of the latest refresh started) and `ratingVersion` (number of the refresh that wrote `rating`), so an older refresh cannot overwrite a newer one.
 
 ## `reviews`
 | Field | Notes |

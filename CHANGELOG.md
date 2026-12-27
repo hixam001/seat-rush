@@ -3,6 +3,9 @@
 All notable changes to SeatRush are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- Overlapping review creates and deletes could leave `event_catalog.rating` out of date; a rolled-back review could also stay counted
+
 ### Added
 - Under the hood mode (`DEMO_MODE=true`): query trace panel, live view of both databases and a race timeline
 
