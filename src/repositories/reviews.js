@@ -55,15 +55,31 @@ function createReviewsRepo({ mongoDb, pool, now = () => new Date(), logger }) {
    * Recompute the catalog rating summary (event_catalog.rating) from the
    * event's reviews (docs/ARCHITECTURE.md, docs/05_APP_FLOW.md Flow C). It is
    * a derived read model: a failure is logged and does not undo the review.
+   *
+   * Refreshes of one event can overlap. Each takes a number (ratingSeq) before
+   * it reads the reviews and writes only if no higher-numbered refresh has
+   * written (ratingVersion), so an older result cannot replace a newer one.
+   * The counters live in MongoDB, so this also holds across API processes.
    */
   async function refreshRating(eventId) {
     try {
+      const catalog = mongoDb.collection('event_catalog');
+      const claim = await catalog.findOneAndUpdate(
+        { pgEventId: eventId },
+        { $inc: { ratingSeq: 1 } },
+        { returnDocument: 'after', projection: { ratingSeq: 1 } },
+      );
+      if (!claim) return;
+      const seq = claim.ratingSeq;
       const [stats] = await col().aggregate([
         { $match: { pgEventId: eventId } },
         { $group: { _id: null, avg: { $avg: '$rating' }, count: { $sum: 1 } } },
       ]).toArray();
       const rating = stats ? { avg: Math.round(stats.avg * 100) / 100, count: stats.count } : { avg: 0, count: 0 };
-      await mongoDb.collection('event_catalog').updateOne({ pgEventId: eventId }, { $set: { rating } });
+      await catalog.updateOne(
+        { pgEventId: eventId, ratingVersion: { $not: { $gte: seq } } },
+        { $set: { rating, ratingVersion: seq } },
+      );
     } catch (err) {
       if (logger) logger.warn('catalog rating refresh failed', { eventId, err: err.message });
     }
@@ -119,6 +135,8 @@ function createReviewsRepo({ mongoDb, pool, now = () => new Date(), logger }) {
         );
       } catch (err) {
         await col().deleteOne({ _id: insertedId }).catch(() => {});
+        // A concurrent refresh may have counted the review that was just removed.
+        await refreshRating(eventId);
         throw err;
       }
       await refreshRating(eventId);

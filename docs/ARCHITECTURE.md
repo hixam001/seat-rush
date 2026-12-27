@@ -69,7 +69,7 @@ No distributed transaction exists between PostgreSQL and MongoDB. Instead:
 3. Delivery is **at-least-once**; the worker may crash after writing to Mongo but before marking processed, and the replay is harmless.
 4. Mongo is eventually consistent with PostgreSQL. The dashboard reads money and counts from PostgreSQL only.
 
-Review writes go the other direction: the API checks PostgreSQL for a confirmed booking, writes the review to MongoDB, then inserts a `review.created` row into the PostgreSQL `outbox` (if that insert fails, the review is deleted again and the request fails), then recomputes `event_catalog.rating` from the event's reviews with an aggregation and `$set` (a failure there is only logged). If Mongo is down, the review fails with `503`. The worker only acknowledges `review.created` rows (marks them processed); it does not apply them to MongoDB, because the API already wrote the review.
+Review writes go the other direction: the API checks PostgreSQL for a confirmed booking, writes the review to MongoDB, then inserts a `review.created` row into the PostgreSQL `outbox` (if that insert fails, the review is deleted again and the request fails), then recomputes `event_catalog.rating` from the event's reviews with an aggregation and `$set` (a failure there is only logged). Deleting a review, and the compensating delete above, recompute it too. Overlapping refreshes are ordered by a per-event counter in `event_catalog`, so an older result never replaces a newer one. If Mongo is down, the review fails with `503`. The worker only acknowledges `review.created` rows (marks them processed); it does not apply them to MongoDB, because the API already wrote the review.
 
 ## 7. Failure modes
 | Failure | Effect | Handling |
