@@ -4,4 +4,4 @@ export { Shell } from './shell.mjs';
 export { Field, TextArea, Select, ChoiceGroup } from './forms.mjs';
 export { Table } from './table.mjs';
 export { Dialog, createDialogController, trapTarget, FOCUSABLE } from './dialog.mjs';
-export { EmptyState, LoadingState, ErrorState, showToast } from './status.mjs';
+export { EmptyState, LoadingState, ErrorState, showToast, Badge } from './status.mjs';

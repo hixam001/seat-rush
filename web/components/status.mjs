@@ -28,3 +28,16 @@ export function showToast(region, message, { timeoutMs = 6000, timers = globalTh
   if (timeoutMs > 0) timers.setTimeout(() => item.remove(), timeoutMs);
   return item;
 }
+
+const BADGE_TONES = new Set(['neutral', 'primary', 'secondary', 'success', 'warning', 'danger']);
+
+/**
+ * Status pill: always a visible word ("Held", "Sold out"), tinted by tone.
+ * `live` adds a pulsing dot for values that update on their own.
+ */
+export function Badge({ label, tone = 'neutral', live = false }) {
+  if (!label) throw new Error('Badge needs a visible label');
+  if (!BADGE_TONES.has(tone)) throw new Error(`Unknown Badge tone: ${tone}`);
+  const dot = live ? '<span class="badge__dot" aria-hidden="true"></span>' : '';
+  return `<span class="badge badge--${tone}">${dot}${escapeHtml(label)}</span>`;
+}

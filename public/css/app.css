@@ -5,18 +5,20 @@
 .card {
   padding: var(--space-4);
   border: var(--size-border) solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   box-shadow: var(--elevation-1);
   overflow-wrap: anywhere;
 }
+.card h2 { font-size: var(--font-size-lg); }
 .cards > .card + .card { margin-top: 0; }
 .figures { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); margin: 0 0 var(--space-5); }
-.figures div { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface); overflow-wrap: anywhere; }
+.figures div { padding: var(--space-3) var(--space-4); border: var(--size-border) solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-surface); overflow-wrap: anywhere; }
 .figures dt { color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.figures dd { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
+.figures dd { margin: 0; font-family: var(--font-family-mono); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
 .seat-list { display: grid; gap: var(--space-1) var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
 .seat-list > legend, .seat-list > span { grid-column: 1 / -1; }
-.countdown { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; color: var(--color-warning); }
+.countdown { font-family: var(--font-family-mono); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; color: var(--color-warning); text-shadow: var(--glow) var(--color-glow-warning); }
 .status--confirmed { color: var(--color-success); font-weight: var(--font-weight-bold); }
 .status--pending { color: var(--color-warning); font-weight: var(--font-weight-bold); }
 .status--cancelled, .status--expired { color: var(--color-danger); font-weight: var(--font-weight-bold); }
@@ -34,16 +36,16 @@
 }
 
 /* Under the hood mode */
-.hood { margin-top: var(--space-7); padding: var(--space-4); border: var(--size-border) solid var(--color-border-subtle); border-radius: var(--radius-md); }
-.hood summary { cursor: pointer; font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
+.hood { margin-top: var(--space-7); padding: var(--space-4); border: var(--size-border) dashed var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg); }
+.hood summary { cursor: pointer; font-family: var(--font-family-mono); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
 .steps { padding-inline-start: var(--space-5); }
 .step code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-size-sm); }
 .step p { margin: var(--space-1) 0; overflow-wrap: anywhere; }
 .db { font-weight: var(--font-weight-bold); margin-inline-end: var(--space-3); }
 .race { padding-inline-start: var(--space-5); }
 .race li { margin-bottom: var(--space-3); overflow-wrap: anywhere; }
-.race__track { display: block; position: relative; height: var(--space-3); background: var(--color-surface); }
+.race__track { display: block; position: relative; height: var(--space-3); border-radius: var(--radius-full); overflow: hidden; background: var(--color-raised); }
 .race__wait, .race__run { position: absolute; top: 0; bottom: 0; left: 0; width: 0; }
-.race__wait { background: var(--color-border-subtle); }
-.race__run { background: var(--color-text-muted); min-width: var(--size-border); }
+.race__wait { background: var(--color-secondary); }
+.race__run { background: var(--color-danger); min-width: var(--size-border); }
 .race__run--won { background: var(--color-success); }
