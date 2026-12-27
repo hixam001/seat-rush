@@ -180,7 +180,10 @@ function createReviewsRepo({ mongoDb, pool, now = () => new Date(), logger }) {
   /** @returns {Promise<boolean>} true when a review was deleted */
   async function remove(id) {
     try {
-      const { deletedCount } = await col().deleteOne({ _id: new ObjectId(id) });
+      const _id = new ObjectId(id);
+      const doc = await col().findOne({ _id });
+      const { deletedCount } = await col().deleteOne({ _id });
+      if (deletedCount > 0 && doc) await refreshRating(doc.pgEventId);
       return deletedCount > 0;
     } catch (err) {
       throw mapError(err);
