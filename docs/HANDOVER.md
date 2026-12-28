@@ -137,8 +137,6 @@ Endpoint coverage: `docs/WIRING.md` maps every endpoint to its route, data layer
   `GET /events/{id}` is read live from PostgreSQL and is correct.
 - **Nothing writes `activity_logs`.** The collection, its indexes and the 30-day TTL exist and `db:seed` fills it,
   but no API route or worker inserts activity.
-- **Deleting a review does not refresh the rating.** `DELETE /reviews/{id}` removes the document but leaves
-  `event_catalog.rating` as it was until the next review for that event is created.
 - **`PAYMENT_FAILURE_RATE` is unused.** It is parsed and validated by `src/config`, but no code
   reads them: payment always succeeds and there are no demo booking modes.
 - **CI runs only lint and unit tests.** `.github/workflows/ci.yml` runs `npm ci`, `npm run lint` and `npm run test`.

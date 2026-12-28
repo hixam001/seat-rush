@@ -3,6 +3,9 @@
 All notable changes to SeatRush are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- Overlapping review creates and deletes could leave `event_catalog.rating` out of date; a rolled-back review could also stay counted
+
 ### Added
 - Under the hood mode (`DEMO_MODE=true`): query trace panel, live view of both databases and a race timeline
 
@@ -149,3 +152,12 @@ Merged into `dev` (PR → ticket area): #1 scaffold, #2 PostgreSQL layer, #3 CI 
 - `TextArea` component and trusted-HTML table columns in `web/components/`.
 - Browser tests in `e2e/ui.test.js`; `tests/ui/api-messages.test.js`.
 - Endpoints added on `dev`: `GET /bookings`, `GET /organizer/events`, `GET /admin/staff`, `GET /admin/reports/daily-sales`.
+- [done] Apply the chosen design (t_6c7f5ffd, 2026-12-27)
+  - Files: docs/DESIGN.md, public/css/app.css, tests/ui/badge.test.js, web/components/index.mjs, web/components/status.mjs, web/kit/kit.mjs, web/styles/components.css, web/styles/tokens.css
+  - Verified by the factory: checks passed and reviewed before merge
+- [done] Apply the chosen design (t_2c0d7adb, 2026-12-27)
+  - Files: docs/DESIGN.md, public/css/app.css, tests/ui/badge.test.js, web/components/index.mjs, web/components/status.mjs, web/kit/kit.mjs, web/styles/components.css, web/styles/tokens.css
+  - Verified by the factory: checks passed and reviewed before merge
+- [done] Recompute event_catalog.rating after DELETE /reviews/{id} (t_00a66aef, 2026-12-27)
+  - Files: docs/HANDOVER.md, src/repositories/reviews.js, tests/reviews/delete-rating.test.js
+  - Verified by the factory: checks passed and reviewed before merge

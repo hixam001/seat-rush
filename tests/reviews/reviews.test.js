@@ -179,6 +179,7 @@ describe('GET and DELETE /reviews', () => {
 describe('POST /events/:eventId/reviews (contract path)', () => {
   test('201 with the caller\'s confirmed booking for the event, then 409 ALREADY_REVIEWED', async (t) => {
     const { call, pg, mongo } = await setup(t);
+    mongo.catalog.set(12, {});
     const res = await call('POST', '/events/12/reviews', { token: 'u7', body: good });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.eventId, 12);
@@ -188,10 +189,10 @@ describe('POST /events/:eventId/reviews (contract path)', () => {
     assert.equal(res.body.createdAt, '2027-02-15T09:00:00.000Z');
     assert.equal(mongo.docs.length, 1);
     assert.equal(pg.outbox.length, 1);
-    assert.deepEqual(mongo.catalog.get(12), { rating: { avg: 5, count: 1 } });
+    assert.deepEqual(mongo.catalog.get(12).rating, { avg: 5, count: 1 });
     const other = await call('POST', '/events/12/reviews', { token: 'u8', body: { rating: 2, body: 'Too loud.' } });
     assert.equal(other.status, 201);
-    assert.deepEqual(mongo.catalog.get(12), { rating: { avg: 3.5, count: 2 } });
+    assert.deepEqual(mongo.catalog.get(12).rating, { avg: 3.5, count: 2 });
     const again = await call('POST', '/events/12/reviews', { token: 'u7', body: good });
     assert.equal(again.status, 409);
     assert.equal(again.body.error.code, 'ALREADY_REVIEWED');

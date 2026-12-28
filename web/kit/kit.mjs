@@ -1,6 +1,6 @@
 import {
   Shell, Button, Link, Field, Select, ChoiceGroup, Table, Dialog,
-  createDialogController, EmptyState, LoadingState, ErrorState, showToast,
+  createDialogController, EmptyState, LoadingState, ErrorState, showToast, Badge,
 } from '../components/index.mjs';
 
 const section = (id, title, body) =>
@@ -63,6 +63,14 @@ const content = [
   ].join('')),
   '</div>',
   section('kit-table', 'Table', Table({ id: 'kit-seats', caption: 'Available seats', columns, rows, rowHeaderKey: 'seat' })),
+  section('kit-badges', 'Status badges', [
+    Badge({ label: 'On sale', tone: 'success', live: true }),
+    Badge({ label: 'Held', tone: 'warning' }),
+    Badge({ label: 'Sold out' }),
+    Badge({ label: 'Cancelled', tone: 'danger' }),
+    Badge({ label: 'Music', tone: 'primary' }),
+    Badge({ label: 'Demo mode', tone: 'secondary' }),
+  ].join(' ')),
   section('kit-states', 'States', [
     LoadingState({ message: 'Loading events…' }),
     EmptyState({ title: 'No events found', message: 'Try another city or search term.', action: Link({ href: '#kit-fields', label: 'Change filters' }) }),

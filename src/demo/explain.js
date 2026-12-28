@@ -29,6 +29,7 @@ const MONGO = {
   'find event_catalog': 'The catalog lives in MongoDB because each category has different fields.',
   'aggregate event_catalog': 'Counts matching catalog documents for the page total.',
   'update event_catalog': 'Copies the new average rating onto the event, so lists need not recalculate it.',
+  'findAndModify event_catalog': 'Numbers this rating refresh, so an older one that finishes late cannot overwrite it.',
   'find reviews': 'Reviews are documents with nested replies, read through an index.',
   'aggregate reviews': 'Calculates the rating average and count inside MongoDB.',
   'insert reviews': 'Stores the review. A unique index allows one review per user and event.',
